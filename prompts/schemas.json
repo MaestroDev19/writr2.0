@@ -1,0 +1,88 @@
+{
+  "route": {
+    "type": "object",
+    "properties": {
+      "agent": { "type": "string", "enum": ["writer", "critique", "research", "docwriter", "analysis", "chat", "clarify"] },
+      "task": { "type": "string", "maxLength": 200 },
+      "then": { "type": "array", "items": { "type": "string", "enum": ["writer", "critique", "research", "docwriter", "analysis"] }, "maxItems": 3 },
+      "needs_library": { "type": "boolean" },
+      "reply": { "type": "string", "maxLength": 300 }
+    },
+    "required": ["agent", "task", "then", "needs_library"]
+  },
+  "critique": {
+    "type": "object",
+    "properties": {
+      "summary": { "type": "string", "maxLength": 300 },
+      "strengths": {
+        "type": "array", "maxItems": 3,
+        "items": { "type": "object", "properties": { "quote": { "type": "string" }, "why": { "type": "string" } }, "required": ["quote", "why"] }
+      },
+      "issues": {
+        "type": "array", "maxItems": 8,
+        "items": {
+          "type": "object",
+          "properties": {
+            "category": { "type": "string", "enum": ["purpose", "continuity", "pov_tense", "pacing", "character", "prose"] },
+            "severity": { "type": "string", "enum": ["high", "medium", "low", "taste"] },
+            "quote": { "type": "string" },
+            "problem": { "type": "string" },
+            "fix": { "type": "string" },
+            "count": { "type": "integer", "minimum": 1 }
+          },
+          "required": ["category", "severity", "quote", "problem", "fix"]
+        }
+      }
+    },
+    "required": ["summary", "strengths", "issues"]
+  },
+  "analysis": {
+    "type": "object",
+    "properties": {
+      "doc_type": { "type": "string" },
+      "scores": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "criterion": { "type": "string" },
+            "score": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "evidence": { "type": "string" }
+          },
+          "required": ["criterion", "score", "evidence"]
+        }
+      },
+      "contradictions": {
+        "type": "array",
+        "items": { "type": "object", "properties": { "claim_a": { "type": "string" }, "source_a": { "type": "string" }, "claim_b": { "type": "string" }, "source_b": { "type": "string" } }, "required": ["claim_a", "source_a", "claim_b", "source_b"] }
+      },
+      "overall": { "type": "number", "minimum": 1, "maximum": 5, "multipleOf": 0.5 },
+      "top_fixes": { "type": "array", "items": { "type": "string" }, "maxItems": 3 }
+    },
+    "required": ["doc_type", "scores", "contradictions", "overall", "top_fixes"]
+  },
+  "ingest": {
+    "type": "object",
+    "properties": {
+      "type": { "type": "string", "enum": ["manuscript", "character", "world", "location", "magic_system", "faction", "timeline", "outline", "scene_card", "synopsis", "series_bible", "style_guide", "theme", "research", "other"] },
+      "title": { "type": "string", "maxLength": 120 },
+      "summary": { "type": "string", "maxLength": 500 },
+      "entities": {
+        "type": "object",
+        "properties": {
+          "characters": { "type": "array", "items": { "type": "string" } },
+          "places": { "type": "array", "items": { "type": "string" } },
+          "factions": { "type": "array", "items": { "type": "string" } },
+          "items": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["characters", "places", "factions", "items"]
+      },
+      "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 8 },
+      "pov": { "type": ["string", "null"], "enum": ["first", "second", "third_limited", "third_omniscient", "mixed", null] },
+      "tense": { "type": ["string", "null"], "enum": ["past", "present", "mixed", null] },
+      "contains_mature": { "type": "boolean" }
+    },
+    "required": ["type", "title", "summary", "entities", "tags", "pov", "tense", "contains_mature"]
+  }
+}
+

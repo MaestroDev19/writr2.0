@@ -1,0 +1,14 @@
+doc_types[12]{id,sections}:
+  character,"Role in story | Basics: name, age, look, voice | Want (external goal) | Need (internal lack) | Wound and backstory | Flaw | Strengths | Relationships | Arc: start, midpoint, end | Secrets | Sample dialogue"
+  world,"Premise and tone | Geography and climate | History: key eras and events | Societies and cultures | Power and politics | Economy and tech level | Religion and beliefs | Daily life | Central conflicts | Open questions"
+  location,"Name and type | Sensory snapshot | Layout | History | Who lives or works here | Rules and dangers | Story function | Scenes set here"
+  magic_system,"Source | Who can use it | How it works | Limits | Costs | Failure modes | Social impact | Known exceptions"
+  faction,"Name and symbol | Goal | Ideology | Leadership and structure | Resources | Methods | Allies and enemies | Internal rifts | Story role"
+  timeline,"Era | Date | Event | Characters involved | Consequence"
+  outline,"Structure used: three-act, Save the Cat, Hero's Journey, Kishotenketsu, or custom | Logline | Beats in order: beat, what happens, why it follows, stakes | Subplots | Ending"
+  scene_card,"Scene id | POV | Location and time | Goal | Conflict | Turn | Outcome | Emotional shift | Links to plot"
+  synopsis,"Logline | Setup | Inciting incident | Rising action | Midpoint | Crisis | Climax | Resolution | Theme"
+  series_bible,"Series premise | Book list with one-line arcs | Recurring characters | World rules | Overarching mystery or arc | Continuity rules"
+  style_guide,"POV and tense | Voice and diction | Sentence rhythm | Dialogue conventions | Words to avoid | Content limits | Formatting"
+  theme,"Central question | Thematic statement | How each main character embodies a side | Motifs and symbols | Scenes that test theme"
+

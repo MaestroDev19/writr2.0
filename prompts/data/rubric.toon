@@ -1,0 +1,28 @@
+universal[5]{id,check}:
+  specificity,Concrete and unique details; not generic
+  consistency,No contradictions inside doc or with canon
+  usability,Writer can draft scenes from it directly
+  completeness,Core template fields filled
+  human_voice,Zero AI buzzwords; specific grounded phrasing without cliché or melodrama
+by_type[20]{type,id,check}:
+  character,motivation,Want and need clear and in tension
+  character,arc,Change has cause and cost and clear endpoint
+  character,flaw,Flaw drives plot choices
+  character,voice,Speech distinct from other characters
+  world,rules,Systems have limits and costs
+  world,conflict,Setting itself generates conflict
+  world,depth,History explains present state
+  location,function,Place serves scenes; not decoration
+  magic_system,limits,Limits and costs stated and enforced
+  magic_system,plot_fit,Solves problems only within stated rules
+  faction,goal,Goal concrete and opposes other factions
+  faction,rifts,Internal tension exists
+  timeline,causality,Events cause later events
+  outline,causality,Beats linked by because or therefore; not and then
+  outline,stakes,Stakes rise toward climax
+  outline,structure,Inciting incident and midpoint and climax and resolution present
+  scene_card,turn,Scene ends in a changed state
+  synopsis,clarity,Plot and ending clear to a new reader
+  series_bible,continuity,Rules stable across books
+  theme,embodiment,Theme shown through character choices
+

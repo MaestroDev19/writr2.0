@@ -1,0 +1,80 @@
+import { serve } from '@hono/node-server'
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { csrf } from 'hono/csrf'
+
+import { getSupabase, supabaseMiddleware } from './middleware/auth.middleware.js'
+import { authRoutes } from './routes/auth.routes.js'
+
+const app = new Hono()
+
+const ALLOWED_ORIGINS = new Set([
+  'tauri://localhost',        // macOS, Linux
+  'http://tauri.localhost',   // Windows default
+  'https://tauri.localhost',  // Windows with useHttpsScheme, Android
+  'http://localhost:1420',    // dev server: match your devUrl
+  process.env.WEB_ORIGIN ?? '',
+].filter(Boolean))
+
+const isAllowed = (o?: string) => !!o && ALLOWED_ORIGINS.has(o)
+
+app.use(
+  '*',
+  cors({
+    origin: (o) => (isAllowed(o) ? o : null),
+    allowHeaders: ['Content-Type', 'Authorization', 'X-Device-Id'],
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    credentials: true,
+  })
+)
+
+app.use('*', csrf({ origin: (o) => !o || isAllowed(o) }))
+
+app.use('*', supabaseMiddleware())
+
+// Mount desktop auth routes
+app.route('/api/auth', authRoutes)
+app.route('/auth', authRoutes)
+
+app.get('/', (c) => {
+  return c.json({
+    status: 'ok',
+    message: 'Writr API is running',
+  })
+})
+
+app.get('/api/user', async (c) => {
+  const supabase = getSupabase(c)
+  const { data, error } = await supabase.auth.getClaims()
+
+  if (error) console.error('Auth error:', error)
+
+  if (!data?.claims) {
+    return c.json({
+      message: 'You are not logged in.',
+    })
+  }
+
+  return c.json({
+    message: 'You are logged in!',
+    userId: data.claims.sub,
+  })
+})
+
+app.post('/api/signout', async (c) => {
+  const supabase = getSupabase(c)
+  await supabase.auth.signOut()
+  return c.json({ success: true, message: 'Signed out' })
+})
+
+
+
+const port = Number(process.env.PORT) || 3000
+console.log(`Server running on http://localhost:${port}`)
+
+serve({
+  fetch: app.fetch,
+  port,
+})
+
+export default app

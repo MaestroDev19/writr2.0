@@ -1,0 +1,71 @@
+[
+  {
+    "name": "vector_search",
+    "description": "Semantic search over the user's project library. Returns top chunks: doc_id, chunk_id, doc_type, text, score.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "description": "Natural-language query. Include character and place names." },
+        "k": { "type": "integer", "minimum": 1, "maximum": 8, "default": 4 },
+        "doc_type": {
+          "type": "string",
+          "enum": ["manuscript", "character", "world", "location", "magic_system", "faction", "timeline", "outline", "scene_card", "synopsis", "series_bible", "style_guide", "theme", "research", "other"],
+          "description": "Optional filter."
+        }
+      },
+      "required": ["query"]
+    }
+  },
+  {
+    "name": "get_document",
+    "description": "Fetch one document or one chunk by id. Use when a search chunk lacks context.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "doc_id": { "type": "string" },
+        "chunk_id": { "type": "string", "description": "Optional. Omit for whole doc." },
+        "max_chars": { "type": "integer", "minimum": 500, "maximum": 20000, "default": 8000 }
+      },
+      "required": ["doc_id"]
+    }
+  },
+  {
+    "name": "save_note",
+    "description": "Store a durable style preference or story fact in project memory.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["style_pref", "canon_fact", "project_fact", "research_fact"] },
+        "text": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "enum": ["user_stated", "user_confirmed"] }
+      },
+      "required": ["kind", "text", "source"]
+    }
+  },
+  {
+    "name": "web_search",
+    "description": "Search the public web. Returns results: url, title, snippet, page_excerpt.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string" },
+        "max_results": { "type": "integer", "minimum": 1, "maximum": 5, "default": 3 }
+      },
+      "required": ["query"]
+    }
+  },
+  {
+    "name": "cite_source",
+    "description": "Register a source that supports a claim. Returns marker number n; write [n] after the claim.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" },
+        "title": { "type": "string" },
+        "quote": { "type": "string", "maxLength": 200, "description": "Exact supporting text from the source." }
+      },
+      "required": ["url", "title", "quote"]
+    }
+  }
+]
+
