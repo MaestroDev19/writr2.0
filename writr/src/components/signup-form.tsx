@@ -2,14 +2,14 @@ import * as React from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { cn } from "cn"
 import { Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react"
-import * as v from "valibot"
 import {
     Field as FormischField,
     Form,
     useForm,
     type SubmitHandler,
 } from "@formisch/react"
-import type { CreateUser } from "../../types"
+import type { CreateUser, SignupResponse } from "@/types"
+import { SignupSchema } from "@/validators"
 import { Button } from "@/components/ui/button"
 import {
     Field,
@@ -19,32 +19,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { request } from "@/lib/http"
-import { saveAuthSession } from "@/lib/store"
-
-const SignupSchema = v.object({
-    name: v.pipe(
-        v.string("Name is required"),
-        v.trim(),
-        v.nonEmpty("Enter your author name"),
-        v.minLength(2, "Name must be at least 2 characters")
-    ),
-    email: v.pipe(
-        v.string("Email is required"),
-        v.trim(),
-        v.nonEmpty("Enter your email"),
-        v.email("Enter a valid email address")
-    ),
-    password: v.pipe(
-        v.string("Password is required"),
-        v.nonEmpty("Choose a password"),
-        v.minLength(8, "Password must have at least 8 characters")
-    ),
-})
-
-interface SignupResponse {
-    user: { id: string; email: string; name?: string } | null
-    session: { access_token?: string; refresh_token?: string; expires_at?: number } | null
-}
+import { saveAuthSession, saveUserProfile } from "@/lib/store"
 
 export function SignupForm({
     className,
@@ -75,6 +50,9 @@ export function SignupForm({
             if (data.session) {
                 await saveAuthSession(data.session)
             }
+            if (data.user) {
+                await saveUserProfile(data.user)
+            }
 
             // Immediately navigate to setup with replace: true so user cannot navigate back to signup
             navigate("/setup", { replace: true })
@@ -84,7 +62,9 @@ export function SignupForm({
                     ? err
                     : err instanceof Error
                     ? err.message
-                    : (err as any)?.message || "Failed to create account"
+                    : typeof err === "object" && err !== null && "message" in err
+                    ? String((err as { message: unknown }).message)
+                    : "Failed to create account"
             setServerError(msg)
         }
     }

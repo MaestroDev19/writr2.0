@@ -1,0 +1,13 @@
+language js
+
+// Every query sets an explicit staleTime. Do not rely on the zero-second default.
+`$fn($opts)` where {
+  $fn <: or { `useQuery`, `useSuspenseQuery`, `useInfiniteQuery`, `queryOptions` },
+  $opts <: `{ $_ }`,
+  $opts <: not contains `staleTime: $_`,
+  register_diagnostic(
+    span = $fn,
+    message = "Query has no explicit staleTime. Set one instead of relying on the zero default.",
+    severity = "error"
+  )
+}

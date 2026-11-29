@@ -4,9 +4,17 @@ import { cors } from 'hono/cors'
 import { csrf } from 'hono/csrf'
 
 import { getSupabase, supabaseMiddleware } from './middleware/auth.middleware.js'
+import { requestLogger } from './middleware/logger.middleware.js'
 import { authRoutes } from './routes/auth.routes.js'
 
 const app = new Hono()
+
+app.use('*', requestLogger())
+
+app.onError((err, c) => {
+  console.error(`[ERROR] ${c.req.method} ${c.req.path}:`, err)
+  return c.json({ error: err.message || 'Internal server error' }, 500)
+})
 
 const ALLOWED_ORIGINS = new Set([
   'tauri://localhost',        // macOS, Linux

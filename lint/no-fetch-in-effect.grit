@@ -1,0 +1,11 @@
+language js
+
+// useEffect is not a data-fetching mechanism. Use TanStack Query (useQuery / useMutation).
+`useEffect($effect, $deps)` where {
+  $effect <: contains `fetch($args)`,
+  register_diagnostic(
+    span = $effect,
+    message = "fetch inside useEffect. Use useQuery from @tanstack/react-query instead.",
+    severity = "error"
+  )
+}

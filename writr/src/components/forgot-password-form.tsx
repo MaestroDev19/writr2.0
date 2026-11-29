@@ -2,14 +2,14 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { cn } from "cn"
 import { Mail, CheckCircle2, AlertCircle } from "lucide-react"
-import * as v from "valibot"
 import {
     Field as FormischField,
     Form,
     useForm,
     type SubmitHandler,
 } from "@formisch/react"
-import type { ForgotPasswordUser } from "../../types"
+import type { ForgotPasswordUser } from "@/types"
+import { ForgotPasswordSchema } from "@/validators"
 import { Button } from "@/components/ui/button"
 import {
     Field,
@@ -19,15 +19,6 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { request } from "@/lib/http"
-
-const ForgotPasswordSchema = v.object({
-    email: v.pipe(
-        v.string("Email is required"),
-        v.trim(),
-        v.nonEmpty("Enter your email"),
-        v.email("Enter a valid email address")
-    ),
-})
 
 export function ForgotPasswordForm({
     className,

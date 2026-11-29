@@ -1,0 +1,12 @@
+language js
+
+// Query params, path params and headers are boundary data too. Prefer c.req.valid(...).
+// Warning only: auth middleware under backend/src/middleware/ legitimately reads headers.
+`$ctx.req.$method($args)` where {
+  $method <: or { `query`, `queries`, `param`, `header` },
+  register_diagnostic(
+    span = $method,
+    message = "Unvalidated request input. Use a validator middleware and read c.req.valid(...).",
+    severity = "warn"
+  )
+}

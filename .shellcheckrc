@@ -1,0 +1,9 @@
+# Enforces AGENTS.md "Shell and Bash scripts".
+shell=bash
+external-sources=true
+severity=style
+
+# Quote all variable expansions ("$file"), even ones shellcheck considers safe.
+enable=quote-safe-variables
+# Flag uppercase variables that are used but never assigned.
+enable=check-unassigned-uppercase

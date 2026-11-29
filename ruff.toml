@@ -1,0 +1,56 @@
+# Ruff configuration (Python linter + formatter)
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = [
+  "E",     # pycodestyle errors
+  "W",     # pycodestyle warnings
+  "F",     # pyflakes
+  "I",     # isort
+  "N",     # pep8-naming
+  "B",     # flake8-bugbear (common bugs)
+  "C4",    # flake8-comprehensions
+  "UP",    # pyupgrade (modern syntax)
+  "S",     # flake8-bandit (security checks)
+  "T20",   # flake8-print (forbid print statements)
+  "SIM",   # flake8-simplify
+  "PTH",   # flake8-use-pathlib (forbid os.path)
+  "ERA",   # eradicate (commented out code)
+  "PL",    # pylint
+  "RUF",   # ruff-specific rules
+  "ASYNC", # flake8-async (blocking calls in async code)
+  "DTZ",   # flake8-datetimez (naive datetimes)
+  "PERF",  # perflint
+  "TRY",   # tryceratops (exception handling)
+  "TC",    # flake8-type-checking (typing-only imports)
+  "ARG",   # flake8-unused-arguments
+  "RET",   # flake8-return
+  "LOG",   # flake8-logging
+  "G",     # flake8-logging-format
+  "PT",    # flake8-pytest-style
+  "C90",   # mccabe complexity (max 15, see [lint.mccabe])
+  "ANN",   # flake8-annotations (types mandatory on params and returns)
+  "BLE",   # flake8-blind-except (no swallowing errors)
+  "FAST",  # FastAPI (Depends, response models)
+  "FIX",   # flake8-fixme (no TODO/FIXME stubs)
+  "PGH",   # pygrep-hooks (no blanket noqa / type: ignore)
+]
+
+[lint.pylint]
+# Matches Biome's useMaxParams (max 5). PLR0913/PLR0917 both enforce this.
+max-args = 5
+max-positional-args = 5
+# Ruff counts statements, not lines. 50 is the closest match to the 50-line function limit.
+max-statements = 50
+
+[lint.mccabe]
+# AGENTS.md cognitive-complexity limit. Ruff measures cyclomatic complexity (C901).
+max-complexity = 15
+
+[lint.per-file-ignores]
+"tests/**" = ["S101", "T201", "PLR2004", "ARG001"] # assert, print, magic values, fixtures
+
+[format]
+quote-style = "double"
+indent-style = "space"

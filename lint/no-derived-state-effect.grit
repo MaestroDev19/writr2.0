@@ -1,0 +1,14 @@
+language js
+
+// A setState call made directly in an effect body (not inside a subscription or timer
+// callback) usually derives state. Compute it during render. Heuristic, so warning only.
+`useEffect($effect, $deps)` where {
+  $effect <: `() => { $body }`,
+  $body <: contains `$setter($value)` until or { `() => $_`, `($_) => $_`, `function ($_) { $_ }` },
+  $setter <: r"set[A-Z]\w*",
+  register_diagnostic(
+    span = $setter,
+    message = "setState directly in useEffect. If this derives state, compute it during render.",
+    severity = "warn"
+  )
+}

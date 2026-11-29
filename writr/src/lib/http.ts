@@ -26,11 +26,8 @@ export async function nativeFetch(input: RequestInfo | URL, init?: RequestInit):
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000"
 
-export interface RequestOptions extends RequestInit {
-    token?: string | null
-    skipAuth?: boolean
-    _retry?: boolean
-}
+import type { RequestOptions } from "@/types"
+export type { RequestOptions }
 
 let isRefreshing = false
 let refreshSubscribers: Array<(token: string) => void> = []

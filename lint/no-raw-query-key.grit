@@ -1,0 +1,12 @@
+language js
+
+// Query keys come from a key factory (e.g. todoKeys.list(id)), never a raw array literal.
+`$fn($opts)` where {
+  $fn <: or { `useQuery`, `useSuspenseQuery`, `useInfiniteQuery`, `queryOptions` },
+  $opts <: contains `queryKey: [$_]`,
+  register_diagnostic(
+    span = $opts,
+    message = "Raw queryKey array. Use a query key factory (e.g. todoKeys.list(id)).",
+    severity = "error"
+  )
+}

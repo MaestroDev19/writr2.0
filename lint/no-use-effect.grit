@@ -1,0 +1,14 @@
+language js
+
+// useEffect is banned. Compute during render, trigger in event handlers, or use TanStack Query / useSyncExternalStore.
+`$call` where {
+  $call <: or {
+    `useEffect($args)`,
+    `React.useEffect($args)`
+  },
+  register_diagnostic(
+    span = $call,
+    message = "useEffect is banned. Compute during render, handle in user event handlers, or use TanStack Query / useSyncExternalStore.",
+    severity = "error"
+  )
+}

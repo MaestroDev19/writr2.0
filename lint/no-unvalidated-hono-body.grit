@@ -1,0 +1,11 @@
+language js
+
+// All data crossing a boundary must be validated. Read request input via a validator middleware.
+`$ctx.req.$method()` where {
+  $method <: or { `json`, `parseBody`, `formData`, `text` },
+  register_diagnostic(
+    span = $method,
+    message = "Unvalidated request body. Use a validator middleware and read c.req.valid(...).",
+    severity = "error"
+  )
+}

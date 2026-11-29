@@ -2,14 +2,14 @@ import * as React from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { cn } from "cn"
 import { Eye, EyeOff, AlertCircle } from "lucide-react"
-import * as v from "valibot"
 import {
     Field as FormischField,
     Form,
     useForm,
     type SubmitHandler,
 } from "@formisch/react"
-import type { LoginUser } from "../../types"
+import type { LoginUser, LoginResponse } from "@/types"
+import { LoginSchema } from "@/validators"
 import { Button } from "@/components/ui/button"
 import {
     Field,
@@ -19,26 +19,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { request } from "@/lib/http"
-import { saveAuthSession, isSetupCompleted } from "@/lib/store"
-
-const LoginSchema = v.object({
-    email: v.pipe(
-        v.string("Email is required"),
-        v.trim(),
-        v.nonEmpty("Enter your email"),
-        v.email("Enter a valid email address")
-    ),
-    password: v.pipe(
-        v.string("Password is required"),
-        v.nonEmpty("Enter your password"),
-        v.minLength(6, "Password must be at least 6 characters")
-    ),
-})
-
-interface LoginResponse {
-    user: { id: string; email: string; name?: string }
-    session: { access_token?: string; refresh_token?: string; expires_at?: number }
-}
+import { saveAuthSession, saveUserProfile, isSetupCompleted } from "@/lib/store"
 
 export function LoginForm({
     className,
@@ -68,6 +49,9 @@ export function LoginForm({
             if (data.session) {
                 await saveAuthSession(data.session)
             }
+            if (data.user) {
+                await saveUserProfile(data.user)
+            }
 
             const setupDone = await isSetupCompleted()
             if (setupDone) {
@@ -81,7 +65,9 @@ export function LoginForm({
                     ? err
                     : err instanceof Error
                     ? err.message
-                    : (err as any)?.message || "Failed to log in"
+                    : typeof err === "object" && err !== null && "message" in err
+                    ? String((err as { message: unknown }).message)
+                    : "Failed to log in"
             setServerError(msg)
         }
     }

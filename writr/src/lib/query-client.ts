@@ -54,5 +54,12 @@ export const queryKeys = {
         all: () => [...queryKeys.all, "settings"] as const,
         chat: () => [...queryKeys.settings.all(), "chat"] as const,
     },
+
+    // Drafts & Story Folders
+    drafts: {
+        all: () => [...queryKeys.all, "drafts"] as const,
+        tree: () => [...queryKeys.drafts.all(), "tree"] as const,
+        root: () => [...queryKeys.drafts.all(), "root"] as const,
+    },
 } as const
 

@@ -1,69 +1,68 @@
-import React, { useEffect } from "react";
+import React from "react";
 import ReactDOM from "react-dom/client";
-import { AppSetupPage } from "./pages/setup";
-import WorkspacePage from "./pages/workspace";
-import { createBrowserRouter, useNavigate, Outlet, RouterProvider } from "react-router-dom";
+import { Outlet, RouterProvider, createHashRouter, redirect } from "react-router-dom";
+
+import { refreshAuthSession } from "@/lib/http";
+import { queryClient, queryKeys } from "@/lib/query-client";
+import {
+  getCachedUserProfile,
+  getStoredAccessToken,
+  isSetupCompleted,
+  isTokenValid,
+} from "@/lib/store";
+
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { queryClient } from "@/lib/query-client";
-import { getStoredAccessToken, isTokenValid, isSetupCompleted } from "@/lib/store";
-import { refreshAuthSession } from "@/lib/http";
+
+import { Toaster } from "./components/ui/toast";
 import AuthLayout from "./layouts/authLayout";
+import DashboardLayout from "./layouts/dashboardLayout";
+import ForgotPassword from "./pages/auth/forgot-password";
 import Login from "./pages/auth/login";
 import Signup from "./pages/auth/signup";
-import ForgotPassword from "./pages/auth/forgot-password";
-import { Toaster } from "./components/ui/toast";
+import LibraryPage from "./pages/library";
+import { PlanPage } from "./pages/plan";
+import ResearchPage from "./pages/research";
+import SettingsPage from "./pages/settings";
+import { AppSetupPage } from "./pages/setup";
+import WorkspacePage from "./pages/workspace";
+import WritePage from "./pages/write";
 
 export function Root() {
   return <Outlet />;
 }
 
-/**
- * Intelligent Boot Guard:
- * 1. Fast local JWT expiry check (0ms, offline capable)
- * 2. Silent refresh via Stronghold if expired
- * 3. Route to /workspace (returning user) or /setup (first-time) or /login (logged out)
- */
-function AuthBootGuard() {
-  const navigate = useNavigate();
+async function hasValidSession(): Promise<boolean> {
+  const token = await getStoredAccessToken();
+  if (isTokenValid(token)) return true;
+  const refreshed = await refreshAuthSession();
+  return Boolean(refreshed);
+}
 
-  useEffect(() => {
-    let active = true;
+async function rootLoader() {
+  if (!(await hasValidSession())) return redirect("/login");
+  const setupFinished = await isSetupCompleted();
+  return redirect(setupFinished ? "/workspace/write" : "/setup");
+}
 
-    async function checkAuthAndRoute() {
-      try {
-        const token = await getStoredAccessToken();
-        let valid = isTokenValid(token);
+async function requireAuthLoader() {
+  if (!(await hasValidSession())) return redirect("/login");
+  const cachedProfile = await getCachedUserProfile();
+  if (cachedProfile) {
+    queryClient.setQueryData(queryKeys.auth.user(), cachedProfile);
+  }
+  return null;
+}
 
-        if (!valid) {
-          const newToken = await refreshAuthSession();
-          valid = !!newToken;
-        }
+async function redirectIfAuthLoader() {
+  if (await hasValidSession()) {
+    const setupFinished = await isSetupCompleted();
+    return redirect(setupFinished ? "/workspace/write" : "/setup");
+  }
+  return null;
+}
 
-        if (!active) return;
-
-        if (valid) {
-          const setupFinished = await isSetupCompleted();
-          if (setupFinished) {
-            navigate("/workspace", { replace: true });
-          } else {
-            navigate("/setup", { replace: true });
-          }
-        } else {
-          navigate("/login", { replace: true });
-        }
-      } catch {
-        if (active) navigate("/login", { replace: true });
-      }
-    }
-
-    checkAuthAndRoute();
-
-    return () => {
-      active = false;
-    };
-  }, [navigate]);
-
+function BootFallback() {
   return (
     <div className="flex h-screen w-full items-center justify-center bg-background select-none">
       <div className="flex flex-col items-center gap-3">
@@ -78,24 +77,59 @@ function AuthBootGuard() {
   );
 }
 
-const router = createBrowserRouter([
+const router = createHashRouter([
   {
     path: "/",
     Component: Root,
+    HydrateFallback: BootFallback,
     children: [
       {
         index: true,
-        Component: AuthBootGuard,
+        loader: rootLoader,
+        Component: BootFallback,
       },
       {
         path: "setup",
+        loader: requireAuthLoader,
         Component: AppSetupPage,
       },
       {
         path: "workspace",
-        Component: WorkspacePage,
+        loader: requireAuthLoader,
+        Component: DashboardLayout,
+        children: [
+          {
+            index: true,
+            Component: WorkspacePage,
+          },
+          {
+            path: "write",
+            Component: WritePage,
+          },
+          {
+            path: "write/:book/:page",
+            Component: WritePage,
+          },
+          {
+            path: "research",
+            Component: ResearchPage,
+          },
+          {
+            path: "library",
+            Component: LibraryPage,
+          },
+          {
+            path: "plan",
+            Component: PlanPage,
+          },
+          {
+            path: "settings",
+            Component: SettingsPage,
+          },
+        ],
       },
       {
+        loader: redirectIfAuthLoader,
         Component: AuthLayout,
         children: [
           {
@@ -124,18 +158,28 @@ const router = createBrowserRouter([
           },
         ],
       },
+      {
+        path: "*",
+        loader: () => redirect("/"),
+        Component: BootFallback,
+      },
     ],
   },
 ]);
 
-const root = document.getElementById("root")!;
+const rootElement = document.getElementById("root");
+if (!rootElement) {
+  throw new Error("Root element #root not found");
+}
 
-ReactDOM.createRoot(root).render(
+ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
       <Toaster />
-      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />}
+      {import.meta.env.DEV && (
+        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
+      )}
     </QueryClientProvider>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

@@ -6,7 +6,7 @@ fn greet(name: &str) -> String {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let run_result = tauri::Builder::default()
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_websocket::init())
         .plugin(tauri_plugin_upload::init())
@@ -14,9 +14,17 @@ pub fn run() {
             tauri_plugin_stronghold::Builder::new(|pass| {
                 use std::collections::hash_map::DefaultHasher;
                 use std::hash::{Hash, Hasher};
-                let mut hasher = DefaultHasher::new();
-                pass.hash(&mut hasher);
-                hasher.finish().to_le_bytes().to_vec()
+                let mut key = Vec::with_capacity(32);
+                let mut state = 0u64;
+                for i in 0..4u64 {
+                    let mut hasher = DefaultHasher::new();
+                    pass.hash(&mut hasher);
+                    i.hash(&mut hasher);
+                    state.hash(&mut hasher);
+                    state = hasher.finish();
+                    key.extend_from_slice(&state.to_le_bytes());
+                }
+                key
             })
             .build(),
         )
@@ -38,6 +46,8 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![greet])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .run(tauri::generate_context!());
+    if let Err(err) = run_result {
+        eprintln!("error while running tauri application: {err}");
+    }
 }
