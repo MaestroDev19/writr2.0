@@ -1,7 +1,9 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { MotionConfig } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { Outlet, RouterProvider, createHashRouter, redirect } from "react-router-dom";
-
+import { createHashRouter, Outlet, RouterProvider, redirect } from "react-router-dom";
 import { refreshAuthSession } from "@/lib/http";
 import { queryClient, queryKeys } from "@/lib/query-client";
 import {
@@ -10,9 +12,6 @@ import {
   isSetupCompleted,
   isTokenValid,
 } from "@/lib/store";
-
-import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 import { Toaster } from "./components/ui/toast";
 import AuthLayout from "./layouts/authLayout";
@@ -174,12 +173,14 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-      <Toaster />
-      {import.meta.env.DEV && (
-        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
-      )}
-    </QueryClientProvider>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+        <Toaster />
+        {import.meta.env.DEV && (
+          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
+        )}
+      </QueryClientProvider>
+    </MotionConfig>
   </React.StrictMode>,
 );

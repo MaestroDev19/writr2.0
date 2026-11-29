@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -19,8 +19,7 @@
 
 @theme inline {
   --font-sans:
-    "Space Grotesk Variable", "Space Grotesk", -apple-system, system-ui, "Segoe UI", Helvetica,
-    Arial, sans-serif;
+    "Inter Variable", "Inter", -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-heading: var(--font-sans);
 
   --color-background: var(--background);
@@ -84,72 +83,96 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.488 0.243 264.376);
-  --primary-foreground: oklch(0.97 0.014 254.604);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.546 0.245 262.881);
-  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f7f6f3;
+  --foreground: #191919;
+  --canvas: #fbfaf8;
+  --canvas-soft: #f7f6f3;
+  --ink-secondary: #37352f;
+  --ink-faint: #9b9a97;
+  --card: #ffffff;
+  --card-foreground: #191919;
+  --popover: #ffffff;
+  --popover-foreground: #191919;
+  --primary: #0075de;
+  --primary-active: #005bab;
+  --primary-foreground: #ffffff;
+  --secondary: #eeece7;
+  --secondary-foreground: #37352f;
+  --muted: #eeece7;
+  --muted-foreground: #6b6862;
+  --accent: #e9e7e2;
+  --accent-foreground: #191919;
+  --destructive: #d44c47;
+  --border: #e6e4df;
+  --input: #e2e0da;
+  --ring: #8f8b84;
+  --sticker-sky: #62aef0;
+  --sticker-purple: #d6b6f6;
+  --sticker-pink: #ff64c8;
+  --sticker-orange: #dd5b00;
+  --sticker-teal: #2a9d99;
+  --sticker-green: #1aae39;
+  --sticker-brown: #523410;
+  --chart-1: #0075de;
+  --chart-2: #2a9d99;
+  --chart-3: #dd5b00;
+  --chart-4: #1aae39;
+  --chart-5: #6b6862;
+  --radius: 0.5rem;
+  --sidebar: #f3f2ef;
+  --sidebar-foreground: #37352f;
+  --sidebar-primary: #0075de;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9e7e2;
+  --sidebar-accent-foreground: #191919;
+  --sidebar-border: #e6e4df;
+  --sidebar-ring: #8f8b84;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.424 0.199 265.638);
-  --primary-foreground: oklch(0.97 0.014 254.604);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.623 0.214 259.815);
-  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #191919;
+  --foreground: #e8e8e6;
+  --canvas: #191919;
+  --canvas-soft: #1f1f1f;
+  --ink-secondary: #c7c6c2;
+  --ink-faint: #6f6e6b;
+  --card: #252525;
+  --card-foreground: #e8e8e6;
+  --popover: #252525;
+  --popover-foreground: #e8e8e6;
+  --primary: #2383e2;
+  --primary-active: #1b6ec2;
+  --primary-foreground: #ffffff;
+  --secondary: #2c2c2c;
+  --secondary-foreground: #e8e8e6;
+  --muted: #2a2a2a;
+  --muted-foreground: #9b9a97;
+  --accent: #2f2f2f;
+  --accent-foreground: #e8e8e6;
+  --destructive: #eb5757;
+  --border: #2f2f2f;
+  --input: #363636;
+  --ring: #2383e2;
+  --sticker-sky: #62aef0;
+  --sticker-purple: #c59cf2;
+  --sticker-pink: #ff64c8;
+  --sticker-orange: #e6782a;
+  --sticker-teal: #38b2ac;
+  --sticker-green: #2dbe4b;
+  --sticker-brown: #9c6b3b;
+  --chart-1: #2383e2;
+  --chart-2: #38b2ac;
+  --chart-3: #e6782a;
+  --chart-4: #2dbe4b;
+  --chart-5: #9b9a97;
+  --sidebar: #202020;
+  --sidebar-foreground: #d4d3cf;
+  --sidebar-primary: #2383e2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2c2c2c;
+  --sidebar-accent-foreground: #e8e8e6;
+  --sidebar-border: #2f2f2f;
+  --sidebar-ring: #2383e2;
 }
 /* Notion Inter typography scale */
 @utility type-display-1 {
