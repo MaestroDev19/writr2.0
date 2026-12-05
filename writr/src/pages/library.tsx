@@ -9,9 +9,12 @@ import { NewStoryDocDialog } from "@/components/library/new-story-doc-dialog";
 import { Button } from "@/components/ui/button";
 import type { LibraryEntry, LibraryGroupFilter, LibraryViewMode } from "@/types/library";
 
+const LOCAL_OWNER_ID = "local";
+
 const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   {
     id: "lib-ferryman",
+    ownerId: LOCAL_OWNER_ID,
     title: "The Ferryman",
     category: "character",
     excerpt:
@@ -26,6 +29,7 @@ const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   },
   {
     id: "lib-pacing-critique",
+    ownerId: LOCAL_OWNER_ID,
     title: "Ch. 3 Pacing Notes",
     category: "critique",
     excerpt:
@@ -40,6 +44,7 @@ const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   },
   {
     id: "lib-subtext-tip",
+    ownerId: LOCAL_OWNER_ID,
     title: "Subtext Over Explanation",
     category: "tip",
     excerpt:
@@ -54,6 +59,7 @@ const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   },
   {
     id: "lib-sealed-ledger",
+    ownerId: LOCAL_OWNER_ID,
     title: "The Sealed Ledger",
     category: "lore",
     excerpt:
@@ -68,6 +74,7 @@ const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   },
   {
     id: "lib-mourning-crape",
+    ownerId: LOCAL_OWNER_ID,
     title: "Mourning Crape Customs",
     category: "research",
     excerpt:
@@ -82,6 +89,7 @@ const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   },
   {
     id: "lib-act-one-outline",
+    ownerId: LOCAL_OWNER_ID,
     title: "Act I Outline",
     category: "story",
     excerpt:
@@ -96,6 +104,7 @@ const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   },
   {
     id: "lib-maras-sword",
+    ownerId: LOCAL_OWNER_ID,
     title: "Mara's Sword",
     category: "artifact",
     excerpt:
@@ -110,6 +119,7 @@ const INITIAL_LIBRARY_ENTRIES: LibraryEntry[] = [
   },
   {
     id: "lib-lock-nine",
+    ownerId: LOCAL_OWNER_ID,
     title: "Lock Nine Sluice",
     category: "location",
     excerpt:
@@ -129,12 +139,6 @@ function matchesQuery(entry: LibraryEntry, normalizedQuery: string): boolean {
   if (entry.title.toLowerCase().includes(normalizedQuery)) return true;
   if (entry.excerpt.toLowerCase().includes(normalizedQuery)) return true;
   return entry.tags.some((tag) => tag.toLowerCase().includes(normalizedQuery));
-}
-
-function summarizeExcerpt(content: string): string {
-  const trimmed = content.trim();
-  if (!trimmed) return "Add notes, details, or references for your story.";
-  return trimmed.slice(0, 140);
 }
 
 export default function LibraryPage() {
@@ -191,17 +195,6 @@ export default function LibraryPage() {
     );
   }, []);
 
-  const handleSaveContent = useCallback((id: string, content: string) => {
-    setEntries((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, content, excerpt: summarizeExcerpt(content), updatedAt: "Just now" }
-          : item,
-      ),
-    );
-    toast.success("Changes saved.");
-  }, []);
-
   const toolbarFilters = useMemo(
     () => ({ query, group, onQueryChange: setQuery, onGroupChange: setGroup }),
     [group, query],
@@ -212,14 +205,6 @@ export default function LibraryPage() {
   const toolbarActions = useMemo(
     () => ({ onImport: handleImport, onCreateStoryDoc: handleCreateStoryDoc }),
     [handleCreateStoryDoc, handleImport],
-  );
-
-  const inspectorActions = useMemo(
-    () => ({
-      onSaveContent: handleSaveContent,
-      isSaving: false,
-    }),
-    [handleSaveContent],
   );
 
   return (
@@ -299,11 +284,7 @@ export default function LibraryPage() {
           </div>
         </div>
 
-        <LibraryInspector
-          entry={selectedEntry}
-          onClose={handleCloseInspector}
-          actions={inspectorActions}
-        />
+        <LibraryInspector entry={selectedEntry} onClose={handleCloseInspector} />
       </div>
 
       <NewStoryDocDialog

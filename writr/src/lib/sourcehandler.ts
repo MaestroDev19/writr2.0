@@ -1,26 +1,35 @@
+import { Readability } from "@mozilla/readability";
+import { invoke } from "@tauri-apps/api/core";
+import { fetch } from "@tauri-apps/plugin-http";
 import * as v from "valibot";
 
 import {
-  ALLOWED_PROTOCOLS,
-  BLOCKED_HOST_REGEXES,
+  ALLOWED_HTML_MIME_TYPES,
   BLOCK_TAGS,
+  MAX_EXTRACTED_CHARS,
   MAX_WEB_BYTES,
   WEB_FETCH_TIMEOUT_MS,
 } from "@/constants/sourcehandler";
+import { normalizeIngestedText } from "@/lib/sanitize";
+import { isTauri } from "@/lib/store";
+import type { ImportedWebSource, SourceFetchOptions } from "@/types/sourcehandler";
 import { SourceUrlSchema } from "@/validators/sourcehandler";
 
-import { Readability } from "@mozilla/readability";
-import { fetch } from "@tauri-apps/plugin-http";
-
-import { ImportedWebSource, SourceFetchOptions } from "../types/sourcehandler";
+export function isAllowedHtmlContentType(header: string | null): boolean {
+  if (!header) {
+    return false;
+  }
+  const mime = header.split(";")[0]?.trim().toLowerCase() ?? "";
+  return ALLOWED_HTML_MIME_TYPES.has(mime);
+}
 
 async function readBodyWithLimit(
   response: Response,
   maxBytes: number,
   signal: AbortSignal,
 ): Promise<string> {
-  const contentByte = Number(response.headers.get("content-length"));
-  if (contentByte > maxBytes) {
+  const declaredBytes = Number(response.headers.get("content-length") ?? "0");
+  if (declaredBytes > maxBytes) {
     throw new Error(`Response body exceeds maximum allowed size of ${maxBytes} bytes.`);
   }
   const reader = response.body?.getReader();
@@ -30,21 +39,24 @@ async function readBodyWithLimit(
   const decoder = new TextDecoder("utf-8");
   const chunks: string[] = [];
   let totalBytes = 0;
+
   try {
-    while (true) {
+    const pump = async (): Promise<void> => {
       if (signal.aborted) {
         await reader.cancel();
         throw signal.reason || new Error("Operation aborted.");
       }
       const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.length;
+      if (done) return;
+      totalBytes += value.byteLength;
       if (totalBytes > maxBytes) {
         await reader.cancel();
         throw new Error(`Response body exceeds maximum allowed size of ${maxBytes} bytes.`);
       }
       chunks.push(decoder.decode(value, { stream: true }));
-    }
+      return pump();
+    };
+    await pump();
     chunks.push(decoder.decode());
     return chunks.join("");
   } finally {
@@ -52,7 +64,31 @@ async function readBodyWithLimit(
   }
 }
 
+function withAbortSignal<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(signal.reason || new Error("Operation aborted."));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason || new Error("Operation aborted."));
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
 async function fetchHtml(url: string, signal: AbortSignal): Promise<string> {
+  if (isTauri) {
+    return withAbortSignal(invoke<string>("fetch_web_html", { url }), signal);
+  }
+
   const res = await fetch(url, {
     method: "GET",
     credentials: "omit",
@@ -64,10 +100,7 @@ async function fetchHtml(url: string, signal: AbortSignal): Promise<string> {
     throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
   }
   const contentType = res.headers.get("content-type");
-  if (
-    !contentType ||
-    (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml"))
-  ) {
+  if (!isAllowedHtmlContentType(contentType)) {
     throw new Error(`Invalid content type for ${url}: ${contentType}`);
   }
   return readBodyWithLimit(res, MAX_WEB_BYTES, signal);
@@ -88,13 +121,16 @@ function formatBlock(el: Element): string {
 function htmlToMarkdown(contentHtml: string): string {
   const doc = new DOMParser().parseFromString(contentHtml, "text/html");
   for (const el of doc.querySelectorAll(
-    "script, style, noscript, iframe, [hidden], [aria-hidden='true']",
+    "script, style, noscript, iframe, [hidden], [aria-hidden='true'], [style*='display:none'], [style*='display: none']",
   )) {
     el.remove();
   }
 
   const parts: string[] = [];
   for (const el of doc.body.querySelectorAll("*")) {
+    if (el.tagName === "P" && el.closest("li, blockquote")) {
+      continue;
+    }
     if (BLOCK_TAGS.has(el.tagName)) {
       parts.push(formatBlock(el));
     }
@@ -109,12 +145,12 @@ function htmlToMarkdown(contentHtml: string): string {
 function extractReadableContent(html: string, url: string): { title: string; content: string } {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const article = new Readability(doc).parse();
-  if (!article || !article.content) {
+  if (!article?.content) {
     throw new Error(`Failed to extract readable content from ${url}`);
   }
   return {
-    title: article.title?.trim() || new URL(url).hostname,
-    content: htmlToMarkdown(article.content),
+    title: normalizeIngestedText(article.title?.trim() || new URL(url).hostname, 500),
+    content: normalizeIngestedText(htmlToMarkdown(article.content), MAX_EXTRACTED_CHARS),
   };
 }
 
@@ -123,19 +159,19 @@ export async function fetchWebSource(options: SourceFetchOptions): Promise<Impor
   const validatedUrl = v.parse(SourceUrlSchema, url);
   const timeoutSignal = AbortSignal.timeout(WEB_FETCH_TIMEOUT_MS);
   const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
-  const parsedUrl = new URL(validatedUrl);
-  const html = await fetchHtml(parsedUrl.toString(), requestSignal);
-  const { title, content } = extractReadableContent(html, parsedUrl.toString());
+  const html = await fetchHtml(validatedUrl, requestSignal);
+  const { title, content } = extractReadableContent(html, validatedUrl);
+
   return {
     title,
     content,
     metadata: {
-      sourceUrl: parsedUrl.toString(),
+      sourceUrl: validatedUrl,
       fetchedAt: new Date().toISOString(),
     },
   };
 }
 
 export function handleTextInput(input: string): string {
-  return input.trim();
+  return normalizeIngestedText(input, MAX_EXTRACTED_CHARS).trim();
 }

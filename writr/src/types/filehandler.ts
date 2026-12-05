@@ -6,3 +6,9 @@ export interface FileOptions {
   file: File;
   extension: SupportedExtension;
 }
+
+export interface ImportedFileSource {
+  title: string;
+  content: string;
+  extension: SupportedExtension;
+}

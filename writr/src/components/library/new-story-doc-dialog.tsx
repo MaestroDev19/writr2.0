@@ -222,6 +222,7 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
       }
       const created: LibraryEntry[] = approved.map((item, idx) => ({
         id: `lib-${Date.now()}-${idx}`,
+        ownerId: "local",
         title: item.title,
         category: item.category,
         excerpt: item.excerpt,
@@ -249,6 +250,7 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
     }
     const entry: LibraryEntry = {
       id: `lib-${Date.now()}`,
+      ownerId: "local",
       title: parsed.output.title,
       category: parsed.output.category,
       excerpt: buildExcerptFromContent(parsed.output.content),

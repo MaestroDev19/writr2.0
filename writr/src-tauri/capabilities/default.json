@@ -11,6 +11,7 @@
     "fs:default",
     "clipboard-manager:default",
     "deep-link:default",
+    "dialog:allow-open",
     "store:default",
     "stronghold:default",
     "stronghold:allow-remove-store-record",

@@ -1,4 +1,4 @@
-import { CheckIcon, Maximize2Icon, Minimize2Icon, SparklesIcon, XIcon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon, SparklesIcon, XIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import type * as React from "react";
 import { useCallback, useState } from "react";
@@ -6,7 +6,6 @@ import { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
 import { DESKTOP_SIDEBAR_SPRING, DESKTOP_VIEW_TRANSITION, INSTANT_TRANSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
@@ -24,36 +23,21 @@ function getStatusIndicatorClass(status: LibraryAssistantStatus): string {
   return "bg-sticker-green";
 }
 
-export interface LibraryInspectorActions {
-  onSaveContent: (id: string, content: string) => void;
-  isSaving?: boolean;
-}
-
 export interface LibraryInspectorProps {
   entry: LibraryEntry | null;
   onClose: () => void;
-  actions: LibraryInspectorActions;
-}
-
-interface EditorState {
-  draftContent: string;
-  hasUnsavedChanges: boolean;
-  onDraftChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
-  onSave: () => void;
 }
 
 interface InspectorBodyProps {
   entry: LibraryEntry;
-  editor: EditorState;
   onExpand: () => void;
   onClose: () => void;
-  isSaving: boolean;
 }
 
-function InspectorBody({ entry, editor, onExpand, onClose, isSaving }: InspectorBodyProps) {
+function InspectorBody({ entry, onExpand, onClose }: InspectorBodyProps) {
   const statusCopy = LIBRARY_ASSISTANT_STATUS_COPY[entry.assistantStatus];
   const dotClass = getStatusIndicatorClass(entry.assistantStatus);
-  const saveDisabled = !editor.hasUnsavedChanges || isSaving;
+  const content = entry.content.trim();
 
   return (
     <div className="flex h-full flex-col border-s border-border bg-canvas">
@@ -128,36 +112,15 @@ function InspectorBody({ entry, editor, onExpand, onClose, isSaving }: Inspector
         </div>
 
         <div className="flex flex-1 flex-col gap-1.5">
-          <label
-            htmlFor="inspector-note-content"
-            className="text-xs font-medium text-muted-foreground"
-          >
-            Notes
-          </label>
-          <Textarea
-            id="inspector-note-content"
-            value={editor.draftContent}
-            onChange={editor.onDraftChange}
-            placeholder="Write details, background lore, or editorial notes..."
-            className="min-h-40 flex-1 resize-none rounded-[6px] bg-canvas-soft text-xs leading-relaxed"
-          />
+          <span className="text-xs font-medium text-muted-foreground">Notes</span>
+          <div className="min-h-40 flex-1 rounded-[6px] border border-border bg-canvas-soft p-3 text-xs leading-relaxed text-foreground">
+            {content ? (
+              <p className="whitespace-pre-wrap">{content}</p>
+            ) : (
+              <p className="text-muted-foreground">No content available.</p>
+            )}
+          </div>
         </div>
-      </div>
-
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-canvas px-4 py-2.5">
-        <span className="text-[11px] text-ink-faint">
-          {editor.hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
-        </span>
-        <Button
-          type="button"
-          size="sm"
-          disabled={saveDisabled}
-          onClick={editor.onSave}
-          className="h-7 gap-1.5 rounded-[6px] bg-primary px-3 text-xs font-medium text-primary-foreground shadow-none transition-colors duration-120 ease-out hover:bg-primary-active"
-        >
-          <CheckIcon className="size-3.5" aria-hidden="true" />
-          <span>{isSaving ? "Saving..." : "Save changes"}</span>
-        </Button>
       </div>
     </div>
   );
@@ -165,17 +128,15 @@ function InspectorBody({ entry, editor, onExpand, onClose, isSaving }: Inspector
 
 interface ReadingSheetProps {
   entry: LibraryEntry;
-  editor: EditorState;
   onCollapse: () => void;
   onClose: () => void;
-  isSaving: boolean;
 }
 
-function LibraryReadingSheet({ entry, editor, onCollapse, onClose, isSaving }: ReadingSheetProps) {
+function LibraryReadingSheet({ entry, onCollapse, onClose }: ReadingSheetProps) {
   const reduceMotion = useReducedMotion();
   const statusCopy = LIBRARY_ASSISTANT_STATUS_COPY[entry.assistantStatus];
   const dotClass = getStatusIndicatorClass(entry.assistantStatus);
-  const saveDisabled = !editor.hasUnsavedChanges || isSaving;
+  const content = entry.content.trim();
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -208,41 +169,28 @@ function LibraryReadingSheet({ entry, editor, onCollapse, onClose, isSaving }: R
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Button
             type="button"
-            size="sm"
-            disabled={saveDisabled}
-            onClick={editor.onSave}
-            className="h-8 gap-1.5 rounded-[6px] bg-primary px-3 text-xs font-medium text-primary-foreground shadow-none transition-colors duration-120 ease-out hover:bg-primary-active"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Collapse reading view"
+            title="Back to library grid (Esc)"
+            onClick={onCollapse}
+            className="size-8 rounded-[6px] text-muted-foreground hover:text-foreground"
           >
-            <CheckIcon className="size-3.5" aria-hidden="true" />
-            <span>{isSaving ? "Saving..." : "Save changes"}</span>
+            <Minimize2Icon className="size-4" aria-hidden="true" />
           </Button>
-
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Collapse reading view"
-              title="Back to library grid (Esc)"
-              onClick={onCollapse}
-              className="size-8 rounded-[6px] text-muted-foreground hover:text-foreground"
-            >
-              <Minimize2Icon className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close document"
-              onClick={onClose}
-              className="size-8 rounded-[6px] text-muted-foreground hover:text-foreground"
-            >
-              <XIcon className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close document"
+            onClick={onClose}
+            className="size-8 rounded-[6px] text-muted-foreground hover:text-foreground"
+          >
+            <XIcon className="size-4" aria-hidden="true" />
+          </Button>
         </div>
       </div>
 
@@ -262,17 +210,12 @@ function LibraryReadingSheet({ entry, editor, onCollapse, onClose, isSaving }: R
 
           <Separator />
 
-          <div className="flex flex-col gap-2">
-            <label htmlFor="reading-sheet-content" className="sr-only">
-              Document notes
-            </label>
-            <Textarea
-              id="reading-sheet-content"
-              value={editor.draftContent}
-              onChange={editor.onDraftChange}
-              placeholder="Write details, background lore, or editorial notes..."
-              className="min-h-[52vh] resize-none border-0 bg-transparent p-0 text-[15px] leading-7 text-foreground shadow-none focus-visible:ring-0"
-            />
+          <div className="min-h-[52vh] text-[15px] leading-7 text-foreground">
+            {content ? (
+              <p className="whitespace-pre-wrap">{content}</p>
+            ) : (
+              <p className="text-muted-foreground">No content available.</p>
+            )}
           </div>
         </div>
       </div>
@@ -283,26 +226,13 @@ function LibraryReadingSheet({ entry, editor, onCollapse, onClose, isSaving }: R
 interface InspectorSessionProps {
   entry: LibraryEntry;
   onClose: () => void;
-  actions: LibraryInspectorActions;
 }
 
-function InspectorSession({ entry, onClose, actions }: InspectorSessionProps) {
+function InspectorSession({ entry, onClose }: InspectorSessionProps) {
   const reduceMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
-  const [draftContent, setDraftContent] = useState(entry.content);
 
-  const isSaving = Boolean(actions.isSaving);
-  const hasUnsavedChanges = draftContent !== entry.content;
   const layoutTransition = reduceMotion ? INSTANT_TRANSITION : DESKTOP_SIDEBAR_SPRING;
-
-  const handleDraftChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setDraftContent(event.target.value);
-  }, []);
-
-  const handleSave = useCallback(() => {
-    if (draftContent === entry.content || isSaving) return;
-    actions.onSaveContent(entry.id, draftContent);
-  }, [actions, draftContent, entry.content, entry.id, isSaving]);
 
   const handleExpand = useCallback(() => {
     setExpanded(true);
@@ -316,13 +246,6 @@ function InspectorSession({ entry, onClose, actions }: InspectorSessionProps) {
     setExpanded(false);
     onClose();
   }, [onClose]);
-
-  const editor: EditorState = {
-    draftContent,
-    hasUnsavedChanges,
-    onDraftChange: handleDraftChange,
-    onSave: handleSave,
-  };
 
   return (
     <>
@@ -340,13 +263,7 @@ function InspectorSession({ entry, onClose, actions }: InspectorSessionProps) {
           transition={layoutTransition}
           className="h-full shrink-0 will-change-transform"
         >
-          <InspectorBody
-            entry={entry}
-            editor={editor}
-            onExpand={handleExpand}
-            onClose={handleCloseAll}
-            isSaving={isSaving}
-          />
+          <InspectorBody entry={entry} onExpand={handleExpand} onClose={handleCloseAll} />
         </motion.div>
       </motion.aside>
 
@@ -366,31 +283,19 @@ function InspectorSession({ entry, onClose, actions }: InspectorSessionProps) {
             style={{ width: INSPECTOR_WIDTH }}
             className="h-full max-w-[90vw] shadow-lg"
           >
-            <InspectorBody
-              entry={entry}
-              editor={editor}
-              onExpand={handleExpand}
-              onClose={handleCloseAll}
-              isSaving={isSaving}
-            />
+            <InspectorBody entry={entry} onExpand={handleExpand} onClose={handleCloseAll} />
           </motion.aside>
         </div>
       )}
 
       {expanded && (
-        <LibraryReadingSheet
-          entry={entry}
-          editor={editor}
-          onCollapse={handleCollapse}
-          onClose={handleCloseAll}
-          isSaving={isSaving}
-        />
+        <LibraryReadingSheet entry={entry} onCollapse={handleCollapse} onClose={handleCloseAll} />
       )}
     </>
   );
 }
 
-export function LibraryInspector({ entry, onClose, actions }: LibraryInspectorProps) {
+export function LibraryInspector({ entry, onClose }: LibraryInspectorProps) {
   if (!entry) return null;
-  return <InspectorSession key={entry.id} entry={entry} onClose={onClose} actions={actions} />;
+  return <InspectorSession key={entry.id} entry={entry} onClose={onClose} />;
 }

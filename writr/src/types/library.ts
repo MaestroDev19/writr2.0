@@ -1,3 +1,6 @@
+import type { SupportedExtension } from "./filehandler";
+import type { WebSourceMetadata } from "./sourcehandler";
+
 export type LibraryCategory =
   | "story"
   | "character"
@@ -57,8 +60,18 @@ export const LIBRARY_ASSISTANT_STATUS_COPY: Record<
   },
 };
 
+export type LibrarySourceType = "web" | "manual";
+
+export interface LibraryEntryMetadata extends Partial<WebSourceMetadata> {
+  source: LibrarySourceType;
+  createdAt: string;
+  fileName?: string;
+  extension?: SupportedExtension;
+}
+
 export interface LibraryEntry {
   id: string;
+  ownerId: string;
   title: string;
   category: LibraryCategory;
   excerpt: string;
@@ -66,6 +79,20 @@ export interface LibraryEntry {
   tags: string[];
   group: LibraryGroup;
   assistantStatus: LibraryAssistantStatus;
+  metadata?: LibraryEntryMetadata;
   chunkCount: number;
+  updatedAt: string;
+}
+export interface LibraryEntryChunk {
+  id: string;
+  libraryEntryId: string;
+  sectionIndex: number;
+  sectionTitle: string | null;
+  chunkIndex: number;
+  content: string;
+  contentHash: string;
+  tokenCount: number;
+  embedding: number[] | null;
+  createdAt: string;
   updatedAt: string;
 }

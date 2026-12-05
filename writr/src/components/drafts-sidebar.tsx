@@ -2,9 +2,12 @@ import { FolderOpenIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
-import { DESKTOP_SIDEBAR_SPRING, INSTANT_TRANSITION, TACTILE_TAP } from "@/lib/motion";
+import { TACTILE_TAP } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
-const SIDEBAR_WIDTH = 260;
+export const DRAFTS_SIDEBAR_DEFAULT_PX = 260;
+export const DRAFTS_SIDEBAR_MIN_PX = 180;
+export const DRAFTS_SIDEBAR_MAX_PX = 440;
 
 export interface DraftsSidebarProps {
   open: boolean;
@@ -12,43 +15,27 @@ export interface DraftsSidebarProps {
 
 export function DraftsSidebar({ open }: DraftsSidebarProps) {
   const reduceMotion = useReducedMotion();
-  const layoutTransition = reduceMotion ? INSTANT_TRANSITION : DESKTOP_SIDEBAR_SPRING;
-  const contentTransition = reduceMotion
-    ? INSTANT_TRANSITION
-    : {
-        x: DESKTOP_SIDEBAR_SPRING,
-        opacity: open ? { duration: 0.18, ease: "easeOut" as const } : { duration: 0.11 },
-      };
-
-  const collapsedX = reduceMotion ? 0 : -12;
   const tapAnimation = reduceMotion ? undefined : TACTILE_TAP;
 
   return (
-    <motion.aside
+    <aside
       id="drafts-sidebar"
       aria-label="Drafts"
       aria-hidden={!open}
       inert={!open}
-      initial={false}
-      animate={{ width: open ? SIDEBAR_WIDTH : 0 }}
-      transition={layoutTransition}
-      className="h-full shrink-0 overflow-hidden bg-sidebar text-sidebar-foreground will-change-[width]"
+      className="h-full w-full overflow-hidden bg-sidebar text-sidebar-foreground"
     >
-      <motion.div
-        style={{ width: SIDEBAR_WIDTH }}
-        initial={false}
-        animate={{
-          opacity: open ? 1 : 0,
-          x: open ? 0 : collapsedX,
-        }}
-        transition={contentTransition}
-        className="flex h-full shrink-0 flex-col border-e border-sidebar-border will-change-transform"
+      <div
+        className={cn(
+          "flex h-full w-full min-w-[180px] flex-col transition-opacity duration-150 motion-reduce:transition-none",
+          open ? "opacity-100" : "opacity-0",
+        )}
       >
         <div className="flex h-11 shrink-0 items-center justify-between border-b border-sidebar-border px-3">
-          <span className="text-xs font-semibold tracking-wide text-sidebar-foreground/80 uppercase select-none">
+          <span className="truncate text-xs font-semibold tracking-wide text-sidebar-foreground/80 uppercase select-none">
             Drafts
           </span>
-          <div className="flex items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             <motion.div whileTap={tapAnimation}>
               <Button
                 type="button"
@@ -85,7 +72,7 @@ export function DraftsSidebar({ open }: DraftsSidebarProps) {
             Your SQLite books and chapter tree will appear here.
           </p>
         </div>
-      </motion.div>
-    </motion.aside>
+      </div>
+    </aside>
   );
 }

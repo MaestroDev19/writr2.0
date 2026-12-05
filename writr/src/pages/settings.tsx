@@ -1,63 +1,233 @@
-import { useQuery } from "@tanstack/react-query";
-import { Settings2Icon, UserIcon } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { open } from "@tauri-apps/plugin-dialog";
+import { FolderOpenIcon } from "lucide-react";
+import { useCallback, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
+import { AiEngineSection } from "@/components/settings/ai-engine-section";
+import { SettingsRow, SettingsSection } from "@/components/settings/settings-primitives";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { queryKeys } from "@/lib/query-client";
-import { getStoredSetupConfig, getStoredUserProfile } from "@/lib/store";
+import { getAiSettings, getExportPath, saveAiSettings, saveExportPath } from "@/lib/settings";
+import { clearAuthSession, getStoredUserProfile, isTauri } from "@/lib/store";
+import type { AiSettings } from "@/types/agent";
+
+interface ExportPathRowProps {
+  savedPath: string;
+  isSaving: boolean;
+  onSave: (nextPath: string) => void;
+}
+
+function ExportPathRow({ savedPath, isSaving, onSave }: ExportPathRowProps) {
+  const [picking, setPicking] = useState(false);
+
+  const handleChooseFolder = useCallback(async () => {
+    if (!isTauri) {
+      toast.info("Folder picker is available in the desktop app.");
+      return;
+    }
+    setPicking(true);
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: "Choose export folder",
+        defaultPath: savedPath || undefined,
+      });
+      if (typeof selected === "string" && selected.trim().length > 0) {
+        onSave(selected);
+      }
+    } catch {
+      toast.error("Could not open folder picker.");
+    } finally {
+      setPicking(false);
+    }
+  }, [onSave, savedPath]);
+
+  const handleChooseClick = useCallback(() => {
+    void handleChooseFolder();
+  }, [handleChooseFolder]);
+
+  const handleClearClick = useCallback(() => {
+    onSave("");
+  }, [onSave]);
+
+  return (
+    <SettingsRow
+      label="Export folder"
+      description="Folder on your computer where exported books are saved."
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          title={savedPath || undefined}
+          className="flex h-9 max-w-60 items-center rounded-md border border-border bg-canvas-soft px-3 text-xs"
+        >
+          <span
+            className={
+              savedPath ? "truncate font-mono text-foreground" : "truncate text-muted-foreground"
+            }
+          >
+            {savedPath || "No folder selected"}
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={picking || isSaving}
+          onClick={handleChooseClick}
+        >
+          <FolderOpenIcon data-icon="inline-start" aria-hidden="true" />
+          {picking ? "Choosing..." : "Choose folder"}
+        </Button>
+        {savedPath && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={picking || isSaving}
+            onClick={handleClearClick}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            Clear
+          </Button>
+        )}
+      </div>
+    </SettingsRow>
+  );
+}
 
 export default function SettingsPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
   const { data: user } = useQuery({
     queryKey: queryKeys.auth.user(),
     queryFn: getStoredUserProfile,
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-  const { data: setupConfig } = useQuery({
-    queryKey: queryKeys.settings.chat(),
-    queryFn: getStoredSetupConfig,
+  const aiQuery = useQuery({
+    queryKey: queryKeys.settings.ai(),
+    queryFn: getAiSettings,
     staleTime: 1000 * 60 * 5,
   });
 
+  const exportPathQuery = useQuery({
+    queryKey: queryKeys.settings.exportPath(),
+    queryFn: getExportPath,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const aiMutation = useMutation({
+    mutationFn: saveAiSettings,
+    onSuccess: (saved) => {
+      queryClient.setQueryData<AiSettings>(queryKeys.settings.ai(), saved);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.chat() });
+      toast.success("Assistant settings saved.");
+    },
+    onError: () => {
+      toast.error("Could not save settings.");
+    },
+  });
+
+  const exportPathMutation = useMutation({
+    mutationFn: saveExportPath,
+    onSuccess: (saved) => {
+      queryClient.setQueryData<string>(queryKeys.settings.exportPath(), saved);
+      toast.success(saved ? "Export folder saved." : "Export folder cleared.");
+    },
+    onError: () => {
+      toast.error("Could not save export folder.");
+    },
+  });
+
+  const handleSaveAi = useCallback(
+    (next: AiSettings) => {
+      aiMutation.mutate(next);
+    },
+    [aiMutation],
+  );
+
+  const handleSaveExportPath = useCallback(
+    (nextPath: string) => {
+      exportPathMutation.mutate(nextPath);
+    },
+    [exportPathMutation],
+  );
+
+  const handleSignOut = useCallback(async () => {
+    await clearAuthSession();
+    queryClient.clear();
+    toast.info("Signed out. Your books are still on this device.");
+    void navigate("/login");
+  }, [navigate, queryClient]);
+
+  const handleSignInClick = useCallback(() => {
+    void navigate("/login");
+  }, [navigate]);
+
+  const handleSignOutClick = useCallback(() => {
+    void handleSignOut();
+  }, [handleSignOut]);
+
+  const isLocalOnlyUser = !user || user.email === "local@writr.app";
+
   return (
-    <section
-      aria-label="Settings"
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10"
-    >
-      <div className="flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg border border-border bg-canvas-soft text-muted-foreground">
-          <Settings2Icon className="size-5" aria-hidden="true" />
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <h1 className="type-title text-foreground">Settings</h1>
-          <p className="text-xs text-muted-foreground">
-            Account profile, local AI engine, context tier, and offline backup preferences.
-          </p>
-        </div>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-canvas-soft">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-6 sm:px-8 sm:py-9">
+        {aiQuery.data ? (
+          <AiEngineSection
+            key={aiQuery.dataUpdatedAt}
+            settings={aiQuery.data}
+            isSaving={aiMutation.isPending}
+            onSave={handleSaveAi}
+          />
+        ) : (
+          <SettingsSection title="Writing assistant">
+            <div className="flex flex-col gap-3 p-5">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          </SettingsSection>
+        )}
 
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-canvas-soft p-4">
-        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <UserIcon className="size-3.5" aria-hidden="true" />
-          <span>Account</span>
-        </div>
-        <div>
-          <p className="text-sm font-medium text-foreground">{user?.name ?? "Local Author"}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {user?.email ?? "local@writr.app"}
-          </p>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            Profile and settings sync with your online account; books stay local on this device.
-          </p>
-        </div>
-      </div>
+        <SettingsSection title="Account">
+          <SettingsRow
+            label="Your account"
+            description={
+              isLocalOnlyUser
+                ? "Not signed in. Sign in to keep your profile and preferences in sync."
+                : `${user.name} (${user.email}). Your books always stay private on this device.`
+            }
+          >
+            {isLocalOnlyUser ? (
+              <Button type="button" variant="outline" size="sm" onClick={handleSignInClick}>
+                Sign in
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" size="sm" onClick={handleSignOutClick}>
+                Sign out
+              </Button>
+            )}
+          </SettingsRow>
 
-      <div className="flex flex-col gap-1 rounded-lg border border-border bg-canvas-soft p-4">
-        <p className="text-xs font-medium text-muted-foreground">Active AI configuration</p>
-        <p className="font-mono text-sm text-foreground">
-          {setupConfig
-            ? `${setupConfig.chat_mode.toUpperCase()} · ${setupConfig.chat_model}`
-            : "Not configured"}
-        </p>
+          {exportPathQuery.isPending ? (
+            <div className="p-5">
+              <Skeleton className="h-9 w-full" />
+            </div>
+          ) : (
+            <ExportPathRow
+              savedPath={exportPathQuery.data ?? ""}
+              isSaving={exportPathMutation.isPending}
+              onSave={handleSaveExportPath}
+            />
+          )}
+        </SettingsSection>
       </div>
-    </section>
+    </div>
   );
 }

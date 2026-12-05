@@ -1,4 +1,5 @@
-doc_types[12]{id,sections}:
+doc_types[13]{id,sections}:
+  story_bible,"Premise and logline | Core cast and roles | Setting and world rules | Magic or tech constraints | Central conflict and stakes | Chapter arc summary | Continuity rules | Open threads"
   character,"Role in story | Basics: name, age, look, voice | Want (external goal) | Need (internal lack) | Wound and backstory | Flaw | Strengths | Relationships | Arc: start, midpoint, end | Secrets | Sample dialogue"
   world,"Premise and tone | Geography and climate | History: key eras and events | Societies and cultures | Power and politics | Economy and tech level | Religion and beliefs | Daily life | Central conflicts | Open questions"
   location,"Name and type | Sensory snapshot | Layout | History | Who lives or works here | Rules and dangers | Story function | Scenes set here"
