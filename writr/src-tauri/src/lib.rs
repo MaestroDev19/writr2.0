@@ -1,3 +1,4 @@
+pub mod db;
 mod web_fetch;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/

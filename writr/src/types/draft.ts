@@ -17,6 +17,7 @@ export type StoryDocType =
 
 export interface Book {
   id: string;
+  ownerId: string;
   title: string;
   position: number;
   createdAt: string;
@@ -25,6 +26,7 @@ export interface Book {
 
 export interface Page {
   id: string;
+  ownerId: string;
   bookId: string;
   title: string;
   content: string;
@@ -39,6 +41,7 @@ export interface Page {
 
 export interface StoryDoc {
   id: string;
+  ownerId: string;
   bookId: string;
   docType: StoryDocType;
   kind: StoryDocKind;
