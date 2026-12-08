@@ -4,6 +4,7 @@ import { MotionConfig } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { createHashRouter, Outlet, RouterProvider, redirect } from "react-router-dom";
+import { SettingsProvider } from "@/contexts/settings-context";
 import { refreshAuthSession } from "@/lib/http";
 import { queryClient, queryKeys } from "@/lib/query-client";
 import {
@@ -175,8 +176,10 @@ ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-        <Toaster />
+        <SettingsProvider>
+          <RouterProvider router={router} />
+          <Toaster />
+        </SettingsProvider>
         {import.meta.env.DEV && (
           <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
         )}

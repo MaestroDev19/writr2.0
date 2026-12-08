@@ -38,7 +38,10 @@ export const queryKeys = {
   // Ollama Engine & Models
   ollama: {
     all: () => [...queryKeys.all, "ollama"] as const,
-    status: () => [...queryKeys.ollama.all(), "status"] as const,
+    status: (baseUrl?: string) =>
+      baseUrl
+        ? ([...queryKeys.ollama.all(), "status", baseUrl] as const)
+        : ([...queryKeys.ollama.all(), "status"] as const),
     models: () => [...queryKeys.ollama.all(), "models"] as const,
   },
 

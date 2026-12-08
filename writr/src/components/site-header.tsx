@@ -11,7 +11,6 @@ import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import * as v from "valibot";
-import { PROVIDERS } from "@/components/setup/constants";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -27,16 +26,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { nativeFetch, request } from "@/lib/http";
+import { findCloudModelOption } from "@/constants/models";
+import { useSettings } from "@/contexts/settings-context";
+import { request } from "@/lib/http";
 import { DESKTOP_PILL_SPRING, INSTANT_TRANSITION, TACTILE_TAP } from "@/lib/motion";
+import { formatLocalModelLabel } from "@/lib/ollama";
 import { queryKeys } from "@/lib/query-client";
-import {
-  clearAuthSession,
-  getStoredSetupConfig,
-  getStoredUserProfile,
-  type StoredSetupConfig,
-} from "@/lib/store";
+import { clearAuthSession, getStoredUserProfile } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import type { AiEngineConfig } from "@/types/agent";
 
 const HeaderTabSchema = v.picklist(["write", "research", "library", "plan"]);
 type HeaderTab = v.InferOutput<typeof HeaderTabSchema>;
@@ -54,27 +52,32 @@ function getActiveTabFromPath(pathname: string): HeaderTab | "" {
   return parsed.success ? parsed.output : "";
 }
 
-function formatModelLabel(config: StoredSetupConfig | null | undefined): {
+function formatActiveModel(config: AiEngineConfig): {
   modeLabel: string;
   modelLabel: string;
   isLocal: boolean;
 } {
-  if (!config) {
-    return { modeLabel: "Local", modelLabel: "Not configured", isLocal: true };
-  }
-  if (config.chat_mode === "byok") {
-    const provider = PROVIDERS.find((p) => p.id === config.chat_model);
+  if (config.activeMode === "cloud") {
+    const option = config.cloud.model
+      ? findCloudModelOption(config.cloud.provider, config.cloud.model)
+      : undefined;
     return {
-      modeLabel: "BYOK",
-      modelLabel: provider ? provider.defaultModel : config.chat_model,
+      modeLabel: "Cloud",
+      modelLabel: option?.label ?? (config.cloud.model || "No cloud model"),
       isLocal: false,
     };
   }
   return {
     modeLabel: "Local",
-    modelLabel: config.chat_model,
+    modelLabel: config.local.model ? formatLocalModelLabel(config.local.model) : "No local model",
     isLocal: true,
   };
+}
+
+function isLocalModelInstalled(modelName: string, installedModels: readonly string[]): boolean {
+  const target = modelName.trim().toLowerCase();
+  if (!target) return false;
+  return installedModels.some((name) => name === target || name.startsWith(`${target}:`));
 }
 
 function getInitials(name: string): string {
@@ -195,32 +198,13 @@ export function SiteHeader({ draftsOpen, onToggleDrafts }: SiteHeaderProps) {
     [navigate],
   );
 
-  const { data: setupConfig } = useQuery({
-    queryKey: queryKeys.settings.chat(),
-    queryFn: getStoredSetupConfig,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const { modeLabel, modelLabel, isLocal } = formatModelLabel(setupConfig);
-
-  const { data: isOllamaUp } = useQuery({
-    queryKey: queryKeys.ollama.status(),
-    queryFn: async () => {
-      try {
-        const res = await nativeFetch("http://127.0.0.1:11434/api/tags", {
-          method: "GET",
-        });
-        return res.ok;
-      } catch {
-        return false;
-      }
-    },
-    enabled: isLocal,
-    staleTime: 5_000,
-    refetchInterval: 10_000,
-  });
-
-  const isReady = isLocal ? Boolean(isOllamaUp) : Boolean(setupConfig);
+  const { aiSettings, isAiLoaded, isOllamaUp, ollamaStatus } = useSettings();
+  const { modeLabel, modelLabel, isLocal } = formatActiveModel(aiSettings);
+  const localReady =
+    isOllamaUp && isLocalModelInstalled(aiSettings.local.model, ollamaStatus?.models ?? []);
+  const cloudReady =
+    isAiLoaded && aiSettings.cloud.hasApiKey && aiSettings.cloud.model.trim().length > 0;
+  const isReady = isLocal ? localReady : cloudReady;
 
   return (
     <header className="flex h-(--header-height) shrink-0 items-center border-b border-border bg-canvas px-3 sm:px-4 lg:px-6">

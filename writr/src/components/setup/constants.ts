@@ -1,4 +1,5 @@
 import { BookOpen, Bot, HardDrive, ShieldCheck, Sparkles } from "lucide-react";
+import { getDefaultCloudModel } from "@/constants/models";
 import type { LocalModelTier, ProviderInfo } from "@/types";
 
 export const PROVIDERS: ProviderInfo[] = [
@@ -7,7 +8,7 @@ export const PROVIDERS: ProviderInfo[] = [
     name: "Anthropic Claude",
     tag: "High Reasoning",
     badgeColor: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-    defaultModel: "claude-3-5-sonnet",
+    defaultModel: getDefaultCloudModel("claude"),
     keyPlaceholder: "sk-ant-...",
   },
   {
@@ -15,7 +16,7 @@ export const PROVIDERS: ProviderInfo[] = [
     name: "Google Gemini",
     tag: "Long Context",
     badgeColor: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20",
-    defaultModel: "gemini-1.5-pro",
+    defaultModel: getDefaultCloudModel("gemini"),
     keyPlaceholder: "AIzaSy...",
   },
   {
@@ -23,7 +24,7 @@ export const PROVIDERS: ProviderInfo[] = [
     name: "OpenAI",
     tag: "Industry Standard",
     badgeColor: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
-    defaultModel: "gpt-4o",
+    defaultModel: getDefaultCloudModel("openai"),
     keyPlaceholder: "sk-proj-...",
   },
   {
@@ -31,7 +32,7 @@ export const PROVIDERS: ProviderInfo[] = [
     name: "DeepSeek",
     tag: "Cost Effective",
     badgeColor: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20",
-    defaultModel: "deepseek-chat",
+    defaultModel: getDefaultCloudModel("deepseek"),
     keyPlaceholder: "sk-...",
   },
   {
@@ -39,7 +40,7 @@ export const PROVIDERS: ProviderInfo[] = [
     name: "xAI Grok",
     tag: "Real-time Knowledge",
     badgeColor: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20",
-    defaultModel: "grok-2",
+    defaultModel: getDefaultCloudModel("grok"),
     keyPlaceholder: "xai-...",
   },
 ];

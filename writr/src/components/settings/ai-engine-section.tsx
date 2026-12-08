@@ -1,4 +1,5 @@
-import { CheckIcon, KeyRoundIcon, LaptopIcon, RotateCcwIcon, SparklesIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { CheckIcon, KeyRoundIcon, RefreshCwIcon, RotateCcwIcon } from "lucide-react";
 import type * as React from "react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Switch } from "@/components/ui/switch";
 import {
   CLOUD_MODELS,
   findCloudModelOption,
@@ -26,32 +27,57 @@ import {
   MODEL_TIER_LABELS,
   MODEL_TIER_ORDER,
 } from "@/constants/models";
-import { areAiSettingsEqual, clearProviderApiKey, saveProviderApiKey } from "@/lib/settings";
-import type { AiSettings, CloudProvider } from "@/types/agent";
-
-const LOCAL_MODEL_OPTIONS = [
-  { value: "gemma4:e4b", label: "Gemma 4", tier: "Everyday writing" },
-  { value: "qwen3.5:4b", label: "Qwen 3.5", tier: "Long books" },
-  { value: "granite4.1:3b", label: "Granite 4.1", tier: "Light & fast" },
-  { value: "gemma4:e2b", label: "Gemma 4 Mini", tier: "Light & fast" },
-] as const;
+import { fetchInstalledChatModels, formatLocalModelLabel } from "@/lib/ollama";
+import { queryKeys } from "@/lib/query-client";
+import {
+  areAiSettingsEqual,
+  clearProviderApiKey,
+  getProviderKeyStatus,
+  saveProviderApiKey,
+} from "@/lib/settings";
+import type { AiEngineConfig, CloudProvider } from "@/types/agent";
 
 export interface AiEngineSectionProps {
-  settings: AiSettings;
+  settings: AiEngineConfig;
   isSaving: boolean;
-  onSave: (next: AiSettings) => void;
+  onSave: (next: AiEngineConfig) => void;
 }
 
 interface LocalRowProps {
-  draft: AiSettings;
+  draft: AiEngineConfig;
   isSaving: boolean;
-  onDraftChange: (next: AiSettings) => void;
+  onDraftChange: (next: AiEngineConfig) => void;
+}
+
+function getLocalModelStatusError(
+  isError: boolean,
+  isPending: boolean,
+  count: number,
+): string | null {
+  if (isError) {
+    return "Local AI engine is offline. Start Ollama and refresh to list installed models.";
+  }
+  if (!isPending && count === 0) {
+    return "No local chat models found. Download a model in Ollama, then refresh.";
+  }
+  return null;
 }
 
 function LocalModelRow({ draft, isSaving, onDraftChange }: LocalRowProps) {
-  const selectedLabel =
-    LOCAL_MODEL_OPTIONS.find((item) => item.value === draft.local.model)?.label ??
-    draft.local.model;
+  const modelsQuery = useQuery({
+    queryKey: queryKeys.ollama.models(),
+    queryFn: ({ signal }) => fetchInstalledChatModels(draft.ollama.baseUrl, signal),
+    staleTime: 30_000,
+    retry: false,
+  });
+
+  const installedModels = modelsQuery.data ?? [];
+  const hasCurrentModel =
+    Boolean(draft.local.model) && installedModels.some((item) => item.name === draft.local.model);
+  const selectedLabel = draft.local.model
+    ? (installedModels.find((item) => item.name === draft.local.model)?.label ??
+      formatLocalModelLabel(draft.local.model))
+    : "Select a model";
 
   const handleModelChange = useCallback(
     (value: string | null) => {
@@ -61,36 +87,72 @@ function LocalModelRow({ draft, isSaving, onDraftChange }: LocalRowProps) {
     [draft, onDraftChange],
   );
 
+  const handleRefresh = useCallback(() => {
+    void modelsQuery.refetch();
+  }, [modelsQuery]);
+
+  const statusError = getLocalModelStatusError(
+    modelsQuery.isError,
+    modelsQuery.isPending,
+    installedModels.length,
+  );
+
   return (
     <SettingsRow
       label="Writing model"
-      description="Pick the assistant that best fits your computer."
+      description="Chat models currently installed on this computer."
       htmlFor="settings-local-model"
+      error={statusError}
     >
-      <Select value={draft.local.model} onValueChange={handleModelChange} disabled={isSaving}>
-        <SelectTrigger id="settings-local-model" className="w-56 bg-background">
-          <SelectValue>{selectedLabel}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectLabel>On this device</SelectLabel>
-            {LOCAL_MODEL_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <div className="flex items-center gap-2">
+        <Select
+          value={draft.local.model}
+          onValueChange={handleModelChange}
+          disabled={isSaving || modelsQuery.isPending}
+        >
+          <SelectTrigger id="settings-local-model" className="w-56 bg-background">
+            <SelectValue>{modelsQuery.isPending ? "Loading models..." : selectedLabel}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectLabel>Installed on this device</SelectLabel>
+              {installedModels.map((option) => (
+                <SelectItem key={option.name} value={option.name}>
+                  {option.label}
+                </SelectItem>
+              ))}
+              {!hasCurrentModel && draft.local.model && (
+                <SelectItem value={draft.local.model}>
+                  {`${formatLocalModelLabel(draft.local.model)} (not installed)`}
+                </SelectItem>
+              )}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          aria-label="Refresh installed models"
+          title="Refresh installed models"
+          disabled={modelsQuery.isFetching}
+          onClick={handleRefresh}
+        >
+          <RefreshCwIcon
+            aria-hidden="true"
+            className={modelsQuery.isFetching ? "animate-spin" : undefined}
+          />
+        </Button>
+      </div>
     </SettingsRow>
   );
 }
 
 interface CloudRowsProps {
-  draft: AiSettings;
+  draft: AiEngineConfig;
   isSaving: boolean;
-  onDraftChange: (next: AiSettings) => void;
-  onPersistKeyState: (next: AiSettings) => void;
+  onDraftChange: (next: AiEngineConfig) => void;
+  onPersistKeyState: (next: AiEngineConfig) => void;
 }
 
 function CloudProviderRows({ draft, isSaving, onDraftChange, onPersistKeyState }: CloudRowsProps) {
@@ -100,10 +162,11 @@ function CloudProviderRows({ draft, isSaving, onDraftChange, onPersistKeyState }
 
   const activeProvider = PROVIDERS.find((item) => item.id === draft.cloud.provider);
   const providerModels = CLOUD_MODELS[draft.cloud.provider];
-  const matchedModel = findCloudModelOption(draft.cloud.provider, draft.cloud.model);
-  const selectedCloudModel = matchedModel?.id ?? getDefaultCloudModel(draft.cloud.provider);
-  const selectedModelLabel =
-    findCloudModelOption(draft.cloud.provider, selectedCloudModel)?.label ?? selectedCloudModel;
+  const matchedModel = draft.cloud.model
+    ? findCloudModelOption(draft.cloud.provider, draft.cloud.model)
+    : undefined;
+  const selectedCloudModel = matchedModel?.id ?? draft.cloud.model;
+  const selectedModelLabel = matchedModel?.label ?? (draft.cloud.model || "Select a model");
 
   const tierGroups = MODEL_TIER_ORDER.map((tier) => ({
     tier,
@@ -115,13 +178,29 @@ function CloudProviderRows({ draft, isSaving, onDraftChange, onPersistKeyState }
     (value: string | null) => {
       if (!value) return;
       const nextProvider = value as CloudProvider;
+      const nextModel = getDefaultCloudModel(nextProvider);
+      setApiKeyDraft("");
+      setKeyError(null);
       onDraftChange({
         ...draft,
         cloud: {
           ...draft.cloud,
           provider: nextProvider,
-          model: getDefaultCloudModel(nextProvider),
+          model: nextModel,
+          hasApiKey: false,
+          keyHint: undefined,
         },
+      });
+      void getProviderKeyStatus(nextProvider).then((status) => {
+        onDraftChange({
+          ...draft,
+          cloud: {
+            ...draft.cloud,
+            provider: nextProvider,
+            model: nextModel,
+            ...status,
+          },
+        });
       });
     },
     [draft, onDraftChange],
@@ -152,7 +231,7 @@ function CloudProviderRows({ draft, isSaving, onDraftChange, onPersistKeyState }
     try {
       const { keyHint } = await saveProviderApiKey(draft.cloud.provider, apiKeyDraft);
       setApiKeyDraft("");
-      const updated: AiSettings = {
+      const updated: AiEngineConfig = {
         ...draft,
         cloud: { ...draft.cloud, hasApiKey: true, keyHint },
       };
@@ -171,7 +250,7 @@ function CloudProviderRows({ draft, isSaving, onDraftChange, onPersistKeyState }
     setKeyError(null);
     try {
       await clearProviderApiKey(draft.cloud.provider);
-      const updated: AiSettings = {
+      const updated: AiEngineConfig = {
         ...draft,
         cloud: { ...draft.cloud, hasApiKey: false, keyHint: undefined },
       };
@@ -299,25 +378,33 @@ function CloudProviderRows({ draft, isSaving, onDraftChange, onPersistKeyState }
   );
 }
 
-function getFriendlySummary(draft: AiSettings): string {
+function getFriendlySummary(draft: AiEngineConfig): string {
   if (draft.activeMode === "local") {
-    const match = LOCAL_MODEL_OPTIONS.find((item) => item.value === draft.local.model);
-    return `Local AI · ${match?.label ?? draft.local.model}`;
+    const label = draft.local.model
+      ? formatLocalModelLabel(draft.local.model)
+      : "No model selected";
+    return `Local AI · ${label}`;
   }
   const provider = PROVIDERS.find((item) => item.id === draft.cloud.provider);
-  const model = findCloudModelOption(draft.cloud.provider, draft.cloud.model);
-  return `Cloud AI · ${provider?.name ?? draft.cloud.provider} · ${model?.label ?? draft.cloud.model}`;
+  const model = draft.cloud.model
+    ? findCloudModelOption(draft.cloud.provider, draft.cloud.model)
+    : undefined;
+  const modelLabel = model?.label ?? (draft.cloud.model || "No model selected");
+  return `Cloud AI · ${provider?.name ?? draft.cloud.provider} · ${modelLabel}`;
 }
 
 export function AiEngineSection({ settings, isSaving, onSave }: AiEngineSectionProps) {
-  const [draft, setDraft] = useState<AiSettings>(settings);
+  const [draft, setDraft] = useState<AiEngineConfig>(settings);
 
   const isDirty = !areAiSettingsEqual(draft, settings);
+  const isCloudMode = draft.activeMode === "cloud";
+  const missingActiveModel = isCloudMode
+    ? draft.cloud.model.trim().length === 0
+    : draft.local.model.trim().length === 0;
   const summary = getFriendlySummary(draft);
 
-  const handleModeValuesChange = useCallback((values: string[]) => {
-    const next = values[0];
-    if (next !== "local" && next !== "cloud") return;
+  const handleModeSwitch = useCallback((checked: boolean) => {
+    const next = checked ? "cloud" : "local";
     setDraft((prev) => (prev.activeMode === next ? prev : { ...prev, activeMode: next }));
   }, []);
 
@@ -332,33 +419,21 @@ export function AiEngineSection({ settings, isSaving, onSave }: AiEngineSectionP
   return (
     <SettingsSection title="Writing assistant">
       <SettingsRow
-        label="Where AI runs"
-        description="Use your own computer for private offline writing, or connect a cloud AI account."
+        label="Use Cloud AI"
+        description="Switch between private local writing and a cloud AI account. Local search embeddings stay on this device either way."
+        htmlFor="settings-cloud-mode-switch"
       >
-        <ToggleGroup
-          variant="outline"
-          size="sm"
-          spacing={0}
-          aria-label="Where AI runs"
-          value={[draft.activeMode]}
-          onValueChange={handleModeValuesChange}
-          disabled={isSaving}
-        >
-          <ToggleGroupItem
-            value="local"
-            className="px-3 data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
-          >
-            <LaptopIcon data-icon="inline-start" aria-hidden="true" />
-            Local AI
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="cloud"
-            className="px-3 data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
-          >
-            <SparklesIcon data-icon="inline-start" aria-hidden="true" />
-            Cloud AI
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            {isCloudMode ? "Cloud AI" : "Local AI"}
+          </span>
+          <Switch
+            id="settings-cloud-mode-switch"
+            checked={isCloudMode}
+            onCheckedChange={handleModeSwitch}
+            disabled={isSaving}
+          />
+        </div>
       </SettingsRow>
 
       {draft.activeMode === "local" ? (
@@ -390,7 +465,12 @@ export function AiEngineSection({ settings, isSaving, onSave }: AiEngineSectionP
               Reset
             </Button>
           )}
-          <Button type="button" size="sm" disabled={!isDirty || isSaving} onClick={handleSaveClick}>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!isDirty || isSaving || missingActiveModel}
+            onClick={handleSaveClick}
+          >
             <CheckIcon data-icon="inline-start" aria-hidden="true" />
             {isSaving ? "Saving..." : "Save changes"}
           </Button>

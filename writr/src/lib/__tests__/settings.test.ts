@@ -9,12 +9,15 @@ import {
   ExportPathSchema,
   getAiSettings,
   getExportPath,
+  getProviderApiKey,
+  getProviderKeyStatus,
   LoopbackUrlSchema,
   saveAiSettings,
   saveExportPath,
+  saveProviderApiKey,
 } from "@/lib/settings";
-import { getStoredSetupConfig } from "@/lib/store";
-import type { AiSettings } from "@/types/agent";
+import { getStoredSetupConfig, settingsStore } from "@/lib/store";
+import type { AiEngineConfig } from "@/types/agent";
 
 const memoryStorage = new Map<string, string>();
 
@@ -60,8 +63,21 @@ describe("settings validation and persistence", () => {
     expect(v.safeParse(LoopbackUrlSchema, "http://localhost:11434").success).toBe(true);
   });
 
+  it("exposes 4-6 models per cloud provider spanning Budget to Top", () => {
+    for (const [provider, models] of Object.entries(CLOUD_MODELS)) {
+      expect(models.length).toBeGreaterThanOrEqual(4);
+      expect(models.length).toBeLessThanOrEqual(6);
+      expect(models.some((m) => m.tier === "Budget")).toBe(true);
+      expect(models.some((m) => m.tier === "Top")).toBe(true);
+      const fallback = getDefaultCloudModel(provider as keyof typeof CLOUD_MODELS);
+      expect(models.some((m) => m.id === fallback)).toBe(true);
+    }
+  });
+});
+
+describe("settings persistence", () => {
   it("saves and restores model changes within the same mode", async () => {
-    const updated: AiSettings = {
+    const updated: AiEngineConfig = {
       ...DEFAULT_AI_SETTINGS,
       local: { ...DEFAULT_AI_SETTINGS.local, model: "qwen3.5:4b" },
     };
@@ -76,8 +92,14 @@ describe("settings validation and persistence", () => {
     expect(setupMirror?.chat_model).toBe("qwen3.5:4b");
   });
 
-  it("saves and restores mode-to-mode switches while preserving both configs", async () => {
-    const cloudSwitch: AiSettings = {
+  it("saves and restores mode-to-mode switches while preserving both configs and local embed_model", async () => {
+    await settingsStore.set("setup_config", {
+      embed_model: "nomic-embed-text",
+      chat_mode: "local",
+      chat_model: "gemma4:e4b",
+    });
+
+    const cloudSwitch: AiEngineConfig = {
       ...DEFAULT_AI_SETTINGS,
       activeMode: "cloud",
       local: { ...DEFAULT_AI_SETTINGS.local, model: "granite4.1:3b" },
@@ -98,17 +120,7 @@ describe("settings validation and persistence", () => {
     expect(restored.local.model).toBe("granite4.1:3b");
     expect(setupMirror?.chat_mode).toBe("byok");
     expect(setupMirror?.chat_model).toBe("openai:gpt-4o");
-  });
-
-  it("exposes 4-6 models per cloud provider spanning Budget to Top", () => {
-    for (const [provider, models] of Object.entries(CLOUD_MODELS)) {
-      expect(models.length).toBeGreaterThanOrEqual(4);
-      expect(models.length).toBeLessThanOrEqual(6);
-      expect(models.some((m) => m.tier === "Budget")).toBe(true);
-      expect(models.some((m) => m.tier === "Top")).toBe(true);
-      const fallback = getDefaultCloudModel(provider as keyof typeof CLOUD_MODELS);
-      expect(models.some((m) => m.id === fallback)).toBe(true);
-    }
+    expect(setupMirror?.embed_model).toBe("nomic-embed-text");
   });
 
   it("validates, saves, and restores export folder path", async () => {
@@ -122,5 +134,19 @@ describe("settings validation and persistence", () => {
 
     await saveExportPath(winPath);
     expect(await getExportPath()).toBe(winPath);
+  });
+});
+
+describe("provider key isolation", () => {
+  it("stores API keys per provider without conflict", async () => {
+    await saveProviderApiKey("claude", "test-claude-1111");
+    await saveProviderApiKey("openai", "test-openai-2222");
+
+    expect(await getProviderApiKey("claude")).toBe("test-claude-1111");
+    expect(await getProviderApiKey("openai")).toBe("test-openai-2222");
+    expect(await getProviderApiKey("gemini")).toBeNull();
+    expect(await getProviderKeyStatus("claude")).toEqual({ hasApiKey: true, keyHint: "1111" });
+    expect(await getProviderKeyStatus("openai")).toEqual({ hasApiKey: true, keyHint: "2222" });
+    expect(await getProviderKeyStatus("gemini")).toEqual({ hasApiKey: false });
   });
 });

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpenIcon } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -9,10 +9,9 @@ import { AiEngineSection } from "@/components/settings/ai-engine-section";
 import { SettingsRow, SettingsSection } from "@/components/settings/settings-primitives";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSettings } from "@/contexts/settings-context";
 import { queryKeys } from "@/lib/query-client";
-import { getAiSettings, getExportPath, saveAiSettings, saveExportPath } from "@/lib/settings";
 import { clearAuthSession, getStoredUserProfile, isTauri } from "@/lib/store";
-import type { AiSettings } from "@/types/agent";
 
 interface ExportPathRowProps {
   savedPath: string;
@@ -109,54 +108,17 @@ export default function SettingsPage() {
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-  const aiQuery = useQuery({
-    queryKey: queryKeys.settings.ai(),
-    queryFn: getAiSettings,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const exportPathQuery = useQuery({
-    queryKey: queryKeys.settings.exportPath(),
-    queryFn: getExportPath,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const aiMutation = useMutation({
-    mutationFn: saveAiSettings,
-    onSuccess: (saved) => {
-      queryClient.setQueryData<AiSettings>(queryKeys.settings.ai(), saved);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.settings.chat() });
-      toast.success("Assistant settings saved.");
-    },
-    onError: () => {
-      toast.error("Could not save settings.");
-    },
-  });
-
-  const exportPathMutation = useMutation({
-    mutationFn: saveExportPath,
-    onSuccess: (saved) => {
-      queryClient.setQueryData<string>(queryKeys.settings.exportPath(), saved);
-      toast.success(saved ? "Export folder saved." : "Export folder cleared.");
-    },
-    onError: () => {
-      toast.error("Could not save export folder.");
-    },
-  });
-
-  const handleSaveAi = useCallback(
-    (next: AiSettings) => {
-      aiMutation.mutate(next);
-    },
-    [aiMutation],
-  );
-
-  const handleSaveExportPath = useCallback(
-    (nextPath: string) => {
-      exportPathMutation.mutate(nextPath);
-    },
-    [exportPathMutation],
-  );
+  const {
+    aiSettings,
+    isAiLoaded,
+    aiDataUpdatedAt,
+    exportPath,
+    isExportPathLoading,
+    isSavingAi,
+    isSavingExportPath,
+    saveAi,
+    saveExport,
+  } = useSettings();
 
   const handleSignOut = useCallback(async () => {
     await clearAuthSession();
@@ -178,12 +140,12 @@ export default function SettingsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-canvas-soft">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-6 sm:px-8 sm:py-9">
-        {aiQuery.data ? (
+        {isAiLoaded ? (
           <AiEngineSection
-            key={aiQuery.dataUpdatedAt}
-            settings={aiQuery.data}
-            isSaving={aiMutation.isPending}
-            onSave={handleSaveAi}
+            key={aiDataUpdatedAt}
+            settings={aiSettings}
+            isSaving={isSavingAi}
+            onSave={saveAi}
           />
         ) : (
           <SettingsSection title="Writing assistant">
@@ -215,15 +177,15 @@ export default function SettingsPage() {
             )}
           </SettingsRow>
 
-          {exportPathQuery.isPending ? (
+          {isExportPathLoading ? (
             <div className="p-5">
               <Skeleton className="h-9 w-full" />
             </div>
           ) : (
             <ExportPathRow
-              savedPath={exportPathQuery.data ?? ""}
-              isSaving={exportPathMutation.isPending}
-              onSave={handleSaveExportPath}
+              savedPath={exportPath}
+              isSaving={isSavingExportPath}
+              onSave={saveExport}
             />
           )}
         </SettingsSection>

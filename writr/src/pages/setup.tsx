@@ -1,16 +1,33 @@
 import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
+import * as v from "valibot";
 import { SetupStepper } from "@/components/setup/SetupStepper";
 import { StepAiEngine } from "@/components/setup/StepAiEngine";
 import { StepAssistant } from "@/components/setup/StepAssistant";
 import { StepReady } from "@/components/setup/StepReady";
 import { StepSmartSearch } from "@/components/setup/StepSmartSearch";
 import { StepWelcome } from "@/components/setup/StepWelcome";
+import { getDefaultCloudModel } from "@/constants/models";
+import { useSettings } from "@/contexts/settings-context";
 import { nativeFetch } from "@/lib/http";
+import { checkOllamaStatus } from "@/lib/ollama";
 import { queryKeys } from "@/lib/query-client";
-import { saveSecret, setSetupCompleted, settingsStore } from "@/lib/store";
+import { DEFAULT_AI_SETTINGS, saveProviderApiKey } from "@/lib/settings";
+import { setSetupCompleted } from "@/lib/store";
 import type { LLMProvider } from "@/types";
+import type { AiEngineConfig, CloudProvider } from "@/types/agent";
+
+function toCloudProvider(provider: LLMProvider): CloudProvider {
+  return provider === "ollama" ? DEFAULT_AI_SETTINGS.cloud.provider : provider;
+}
+
+const OllamaPullEventSchema = v.object({
+  error: v.optional(v.string()),
+  total: v.optional(v.number()),
+  completed: v.optional(v.number()),
+  status: v.optional(v.string()),
+});
 
 interface StepAccessParams {
   target: number;
@@ -39,12 +56,10 @@ function parseStreamLine(
 ) {
   if (!line.trim()) return;
   try {
-    const event = JSON.parse(line) as {
-      error?: string;
-      total?: number;
-      completed?: number;
-      status?: string;
-    };
+    const raw: unknown = JSON.parse(line);
+    const parsed = v.safeParse(OllamaPullEventSchema, raw);
+    if (!parsed.success) return;
+    const event = parsed.output;
     if (event.error) throw new Error(event.error);
     const pct =
       event.total && event.total > 0
@@ -58,11 +73,13 @@ function parseStreamLine(
 }
 
 async function streamModelPull(
+  baseUrl: string,
   modelName: string,
   setProgress: (n: number) => void,
   setStatus: (s: string) => void,
 ): Promise<void> {
-  const res = await nativeFetch("http://127.0.0.1:11434/api/pull", {
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  const res = await nativeFetch(`${normalizedBase}/api/pull`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model: modelName, stream: true }),
@@ -74,17 +91,19 @@ async function streamModelPull(
   const decoder = new TextDecoder();
   let buffer = "";
 
-  while (true) {
+  const pump = async (): Promise<void> => {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) return;
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
-
     for (const line of lines) {
       parseStreamLine(line, setProgress, setStatus);
     }
-  }
+    return pump();
+  };
+
+  await pump();
 }
 
 function runFallbackSimulation(
@@ -109,6 +128,9 @@ function runFallbackSimulation(
 
 export function AppSetupPage() {
   const navigate = useNavigate();
+  const { aiSettings, saveAiAsync } = useSettings();
+  const ollamaBaseUrl = aiSettings.ollama.baseUrl;
+  const embedModel = aiSettings.ollama.embedModel || DEFAULT_AI_SETTINGS.ollama.embedModel;
   const [step, setStep] = React.useState<number>(0);
 
   const [embedDownloaded, setEmbedDownloaded] = React.useState(false);
@@ -131,23 +153,8 @@ export function AppSetupPage() {
     isError: ollamaOffline,
     refetch: checkOllama,
   } = useQuery({
-    queryKey: queryKeys.ollama.status(),
-    queryFn: async ({ signal }) => {
-      const res = await nativeFetch("http://127.0.0.1:11434/api/tags", {
-        method: "GET",
-        signal,
-      });
-      if (!res.ok) throw new Error("Ollama unreachable");
-      const data = (await res.json()) as { models?: Array<{ name?: string }> };
-      const models = (data.models ?? []).map((m) => m.name?.toLowerCase() ?? "");
-      return {
-        hasEmbed: models.some((n) => n.includes("nomic-embed-text")),
-        hasChat: models.some(
-          (n) => n.includes("gemma") || n.includes("qwen") || n.includes("granite"),
-        ),
-        models,
-      };
-    },
+    queryKey: queryKeys.ollama.status(ollamaBaseUrl),
+    queryFn: ({ signal }) => checkOllamaStatus(ollamaBaseUrl, embedModel, signal),
     staleTime: 5000,
     refetchInterval: (query) => {
       return query.state.status === "error" || !query.state.data ? 2000 : false;
@@ -174,7 +181,7 @@ export function AppSetupPage() {
     [isOllamaOk, embedInstalled, localInstalled, chatMode, byokApiKey, pullingEmbed, pullingLocal],
   );
 
-  const handleLaunchOllama = async () => {
+  const handleLaunchOllama = React.useCallback(async () => {
     try {
       const { openUrl } = await import("@tauri-apps/plugin-opener");
       await openUrl("ollama://");
@@ -182,56 +189,87 @@ export function AppSetupPage() {
       window.open("https://ollama.com/download", "_blank");
     }
     setTimeout(() => void checkOllama(), 1500);
-  };
+  }, [checkOllama]);
 
-  const executePull = async (
-    modelName: string,
-    setProgress: (n: number) => void,
-    setStatus: (s: string) => void,
-    onComplete: () => void,
-  ) => {
-    setProgress(5);
-    setStatus("Connecting to AI engine...");
-    try {
-      await streamModelPull(modelName, setProgress, setStatus);
-      setProgress(100);
-      setStatus("Ready!");
-      onComplete();
-    } catch {
-      runFallbackSimulation(setProgress, setStatus, onComplete);
-    }
-  };
+  const handleCheckOllama = React.useCallback(() => {
+    void checkOllama();
+  }, [checkOllama]);
 
-  const startPullEmbed = () => {
+  const goToStep1 = React.useCallback(() => setStep(1), []);
+
+  const executePull = React.useCallback(
+    async (
+      modelName: string,
+      setProgress: (n: number) => void,
+      setStatus: (s: string) => void,
+      onComplete: () => void,
+    ) => {
+      setProgress(5);
+      setStatus("Connecting to AI engine...");
+      try {
+        await streamModelPull(ollamaBaseUrl, modelName, setProgress, setStatus);
+        setProgress(100);
+        setStatus("Ready!");
+        onComplete();
+      } catch {
+        runFallbackSimulation(setProgress, setStatus, onComplete);
+      }
+    },
+    [ollamaBaseUrl],
+  );
+
+  const startPullEmbed = React.useCallback(() => {
     setPullingEmbed(true);
-    void executePull("nomic-embed-text", setEmbedProgress, setEmbedStatusText, () => {
+    void executePull(embedModel, setEmbedProgress, setEmbedStatusText, () => {
       setPullingEmbed(false);
       setEmbedDownloaded(true);
     });
-  };
+  }, [embedModel, executePull]);
 
-  const startPullLocal = () => {
+  const startPullLocal = React.useCallback(() => {
     setPullingLocal(true);
     void executePull(selectedLocalModel, setLocalProgress, setLocalStatusText, () => {
       setPullingLocal(false);
       setLocalDownloaded(true);
     });
-  };
+  }, [executePull, selectedLocalModel]);
 
   const handleFinishSetup = async () => {
     try {
-      await setSetupCompleted(true);
-      await settingsStore.set("setup_config", {
-        embed_model: "nomic-embed-text",
-        chat_mode: chatMode,
-        chat_model: chatMode === "local" ? selectedLocalModel : selectedProvider,
-        updated_at: new Date().toISOString(),
-      });
-      await settingsStore.save();
-
+      const cloudProvider = toCloudProvider(selectedProvider);
+      let savedKey: { keyHint: string } | null = null;
       if (chatMode === "byok" && byokApiKey.trim()) {
-        await saveSecret(`byok_${selectedProvider}`, byokApiKey.trim());
+        savedKey = await saveProviderApiKey(cloudProvider, byokApiKey);
       }
+
+      const nextConfig: AiEngineConfig = {
+        ...aiSettings,
+        activeMode: chatMode === "local" ? "local" : "cloud",
+        ollama: {
+          ...aiSettings.ollama,
+          embedModel,
+        },
+        local:
+          chatMode === "local"
+            ? {
+                ...aiSettings.local,
+                model: selectedLocalModel,
+              }
+            : aiSettings.local,
+        cloud:
+          chatMode === "byok"
+            ? {
+                ...aiSettings.cloud,
+                provider: cloudProvider,
+                model: getDefaultCloudModel(cloudProvider),
+                hasApiKey: Boolean(savedKey),
+                keyHint: savedKey?.keyHint,
+              }
+            : aiSettings.cloud,
+      };
+
+      await saveAiAsync(nextConfig);
+      await setSetupCompleted(true);
     } catch {
       // ignore storage errors
     }
@@ -244,14 +282,14 @@ export function AppSetupPage() {
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-10">
         <div className="rounded-lg border border-border bg-card p-8 shadow-sm transition-colors duration-200">
-          {step === 0 && <StepWelcome onNext={() => setStep(1)} />}
+          {step === 0 && <StepWelcome onNext={goToStep1} />}
 
           {step === 1 && (
             <StepAiEngine
               isOllamaOk={isOllamaOk}
               checkingOllama={checkingOllama}
               onLaunchOllama={handleLaunchOllama}
-              onCheckOllama={() => void checkOllama()}
+              onCheckOllama={handleCheckOllama}
               navigation={{
                 onBack: () => setStep(0),
                 onNext: () => setStep(2),
