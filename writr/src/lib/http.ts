@@ -24,7 +24,8 @@ export async function nativeFetch(input: RequestInfo | URL, init?: RequestInit):
     return await window.fetch(input, init)
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000"
+const DEFAULT_API_BASE_URL = "https://writr2-0.vercel.app"
+const API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "")
 
 import type { RequestOptions } from "@/types"
 export type { RequestOptions }
