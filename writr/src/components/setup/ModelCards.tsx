@@ -29,7 +29,7 @@ export function LocalTierCard({ tier, isSelected, disabled, onSelect }: LocalTie
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-semibold text-foreground">{tier.name}</span>
           {tier.recommended && (
-            <span className="rounded-full bg-emerald-500/10 px-2 py-0.2 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="rounded-none bg-emerald-500/10 px-2 py-0.2 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
               Recommended
             </span>
           )}

@@ -35,8 +35,6 @@ export const LoopbackUrlSchema = v.pipe(
 export const OllamaRuntimeConfigSchema = v.object({
   baseUrl: LoopbackUrlSchema,
   autoStart: v.boolean(),
-  embedModel: v.pipe(v.string(), v.trim(), v.minLength(1)),
-  embedKeepAlive: v.pipe(v.string(), v.trim(), v.minLength(1)),
 });
 
 export const LocalAiConfigSchema = v.object({
@@ -57,19 +55,18 @@ const CloudAiConfigSchema = v.object({
 });
 
 export const AiSettingsSchema = v.object({
+  enabled: v.optional(v.boolean(), true),
   activeMode: v.picklist(["local", "cloud"]),
   ollama: OllamaRuntimeConfigSchema,
   local: LocalAiConfigSchema,
   cloud: CloudAiConfigSchema,
 });
-
 export const DEFAULT_AI_SETTINGS: AiEngineConfig = {
+  enabled: true,
   activeMode: "local",
   ollama: {
     baseUrl: "http://127.0.0.1:11434",
     autoStart: true,
-    embedModel: "nomic-embed-text",
-    embedKeepAlive: "15m",
   },
   local: {
     mode: "local",
@@ -93,6 +90,7 @@ function isCloudProvider(value: string): value is CloudProvider {
 
 export function areAiSettingsEqual(a: AiEngineConfig, b: AiEngineConfig): boolean {
   return (
+    (a.enabled ?? true) === (b.enabled ?? true) &&
     a.activeMode === b.activeMode &&
     a.local.model === b.local.model &&
     a.cloud.provider === b.cloud.provider &&
@@ -160,10 +158,7 @@ export async function getAiSettings(): Promise<AiEngineConfig> {
   const legacy = await getStoredSetupConfig();
   if (!legacy) return DEFAULT_AI_SETTINGS;
 
-  const ollama = {
-    ...DEFAULT_AI_SETTINGS.ollama,
-    embedModel: legacy.embed_model?.trim() || DEFAULT_AI_SETTINGS.ollama.embedModel,
-  };
+  const ollama = { ...DEFAULT_AI_SETTINGS.ollama };
 
   if (legacy.chat_mode === "byok") {
     const [rawProvider, rawModel] = legacy.chat_model.split(":");
@@ -194,9 +189,7 @@ export async function getAiSettings(): Promise<AiEngineConfig> {
 
 export async function saveAiSettings(next: AiEngineConfig): Promise<AiEngineConfig> {
   const validated = v.parse(AiSettingsSchema, next);
-  const existingSetup = await getStoredSetupConfig();
   const mirroredSetup = {
-    embed_model: existingSetup?.embed_model?.trim() || validated.ollama.embedModel,
     chat_mode: validated.activeMode === "local" ? ("local" as const) : ("byok" as const),
     chat_model:
       validated.activeMode === "local"

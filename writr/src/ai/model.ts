@@ -1,27 +1,27 @@
-import { ChatAnthropic } from "@langchain/anthropic";
-import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
-import { ChatDeepSeek } from "@langchain/deepseek";
-import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { ChatOllama, OllamaEmbeddings } from "@langchain/ollama";
-import { ChatOpenAI } from "@langchain/openai";
-import { ChatXAI } from "@langchain/xai";
 import * as v from "valibot";
-import { getProviderApiKey, LocalAiConfigSchema, OllamaRuntimeConfigSchema } from "@/lib/settings";
+
+import { LocalAiConfigSchema, OllamaRuntimeConfigSchema, getProviderApiKey } from "@/lib/settings";
 import type {
   ActiveAiConfig,
   AiEngineConfig,
   BuiltCloudModel,
-  BuiltEmbeddingModel,
   BuiltModel,
   CloudAiConfig,
   LocalAiConfig,
   OllamaRuntimeConfig,
 } from "@/types/agent";
 
+import { ChatAnthropic } from "@langchain/anthropic";
+import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import { ChatDeepSeek } from "@langchain/deepseek";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+import { ChatOllama } from "@langchain/ollama";
+import { ChatOpenAI } from "@langchain/openai";
+import { ChatXAI } from "@langchain/xai";
+
 const CLOUD_TIMEOUT_MS = 30_000;
 const CLOUD_MAX_RETRIES = 2;
 const LOCAL_MAX_RETRIES = 2;
-const DEFAULT_EMBED_DIMENSIONS = 768;
 
 const CloudAiConfigSchema = v.object({
   mode: v.literal("cloud"),
@@ -90,21 +90,6 @@ export function cloudModelBuilder(cloudConfig: CloudAiConfig): BuiltCloudModel {
     model: createCloudChatModel(provider, model, apiKey),
     provider,
     modelName: model,
-  };
-}
-
-export function embeddingModelBuilder(runtime: OllamaRuntimeConfig): BuiltEmbeddingModel {
-  const { baseUrl, embedModel, embedKeepAlive } = v.parse(OllamaRuntimeConfigSchema, runtime);
-  return {
-    embeddings: new OllamaEmbeddings({
-      model: embedModel,
-      baseUrl,
-      keepAlive: embedKeepAlive,
-      truncate: true,
-      maxRetries: LOCAL_MAX_RETRIES,
-    }),
-    modelName: embedModel,
-    dimensions: DEFAULT_EMBED_DIMENSIONS,
   };
 }
 

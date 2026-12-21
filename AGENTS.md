@@ -133,7 +133,45 @@ Validation tool: Valibot in TypeScript, Pydantic in Python, Serde in Rust.
 - Every form field requires a visible `<label>`, helper text, and inline error placement.
 - Prevent layout shifts. Cumulative layout shift must remain below 0.1. Reserve dimensions for media and dynamic elements.
 - Honor `prefers-reduced-motion` in transitions and animations.
+## tests
+## Mathematical proof-driven development
 
+Every non-trivial function, feature, or algorithm must be grounded in stated
+mathematical properties. Proofs here mean explicit, checkable specifications —
+preconditions, postconditions, and invariants — not prose hand-waving.
+
+### Design phase: prove before you implement
+
+- Before writing an algorithm, state the properties it must satisfy.
+- Define preconditions (what must hold on input), postconditions (what must
+  hold on output), and loop/state invariants (what must hold at every step).
+- Encode these properties as executable predicates where possible.
+- Do not start implementation until the postconditions are written down.
+
+Example — a sorting algorithm must satisfy two requirements:
+
+1. Permutation property: the output is a permutation of the input — every
+   element appears with the same multiplicity, no elements added or lost.
+2. Order property: for all indices `i < j`, `output[i] <= output[j]`.
+
+Any implementation is incorrect if it violates either property, regardless of
+how it behaves on example inputs.
+
+### Testing phase: test against the properties
+
+- Derive test cases from the stated properties, not from arbitrary examples.
+- Cover: boundary values, invariant violations, empty/singleton/duplicate
+  inputs, and the failure modes implied by each precondition.
+- Prefer property-based tests over hand-picked cases where a property can be
+  expressed generically. Recommended libraries:
+  - TypeScript: `fast-check`
+  - Python: `hypothesis`
+  - Rust: `proptest`
+  - Go: `gopter` / `testing/quick`
+- Each test must name the property it verifies and fail with a counterexample
+  when the property is violated.
+- A feature is not complete until every stated postcondition has at least one
+  test that would fail if the postcondition were broken.
 ## Rules for AI agents
 
 AI agents must not:
@@ -147,6 +185,10 @@ AI agents must not:
 - hardcode secrets or credentials
 - rely on mutable global variables
 - claim commands pass without printing verification output
+- implement an algorithm without first writing down its required properties
+- claim a function is correct on the basis of example inputs alone
+- write a test that asserts only a concrete output when a general property
+  can be stated instead
 
 AI agents must:
 - validate all data at boundaries
@@ -155,6 +197,14 @@ AI agents must:
 - prefer pure functions and composition
 - explain architectural choices concisely
 - run linters and tests to verify work before declaring completion
+- state preconditions, postconditions, and invariants for every non-trivial
+  algorithm before implementing it
+- derive tests from the stated mathematical properties, not from ad-hoc
+  examples
+- use property-based testing where a property can be expressed generically
+- prove loop and state invariants hold at every step, not only at exit
+- reject any implementation that violates a stated postcondition even if all
+  example tests pass
 
 ## Commands
 
@@ -165,4 +215,7 @@ cargo clippy -- -D warnings   # in writr/src-tauri/
 ruff check .                  # Python
 mypy .                        # Python
 shellcheck **/*.sh            # Shell
+npx fast-check              # TypeScript property-based tests (via test runner)
+pytest --hypothesis-profile=ci   # Python property-based tests
+cargo test --features proptest   # Rust property-based tests
 ```

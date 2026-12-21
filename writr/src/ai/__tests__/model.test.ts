@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 
 import {
   cloudModelBuilder,
-  embeddingModelBuilder,
   localModelBuilder,
   modelBuilder,
 } from "@/ai/model";
@@ -10,7 +9,7 @@ import { filterInstalledChatModels } from "@/lib/ollama";
 import { DEFAULT_AI_SETTINGS } from "@/lib/settings";
 
 describe("model builders", () => {
-  it("builds local chat and embedding models from OllamaRuntimeConfig", () => {
+  it("builds local chat models from OllamaRuntimeConfig", () => {
     const localConfig = { ...DEFAULT_AI_SETTINGS.local, model: "gemma4:e4b" };
     const local = localModelBuilder(localConfig, DEFAULT_AI_SETTINGS.ollama);
     expect(local.provider).toBe("ollama");
@@ -19,22 +18,17 @@ describe("model builders", () => {
     expect(() =>
       localModelBuilder(DEFAULT_AI_SETTINGS.local, DEFAULT_AI_SETTINGS.ollama),
     ).toThrow();
-
-    expect(() =>
-      localModelBuilder(DEFAULT_AI_SETTINGS.local, DEFAULT_AI_SETTINGS.ollama),
-    ).toThrow();
-
-    const embed = embeddingModelBuilder(DEFAULT_AI_SETTINGS.ollama);
-    expect(embed.modelName).toBe("nomic-embed-text");
-    expect(embed.dimensions).toBe(768);
   });
 
-  it("rejects non-loopback Ollama host for embeddings", () => {
+  it("rejects non-loopback Ollama host for local chat models", () => {
     expect(() =>
-      embeddingModelBuilder({
-        ...DEFAULT_AI_SETTINGS.ollama,
-        baseUrl: "https://remote.example.com:11434",
-      }),
+      localModelBuilder(
+        { ...DEFAULT_AI_SETTINGS.local, model: "gemma4:e4b" },
+        {
+          ...DEFAULT_AI_SETTINGS.ollama,
+          baseUrl: "https://remote.example.com:11434",
+        },
+      ),
     ).toThrow();
   });
 

@@ -10,9 +10,9 @@
 
 ## What it does
 
-Writr keeps long-form writing, reference notes, and AI assistance on the writer's machine. A first-run setup flow connects to a local Ollama instance, pulls `nomic-embed-text` for semantic search, and lets the user pick either a local chat model or a bring-your-own-key cloud provider.
+Writr keeps long-form writing, reference notes, and AI assistance on the writer's machine. A first-run setup flow connects to a local Ollama instance and lets the user pick either a local chat model or a bring-your-own-key cloud provider.
 
-The desktop workspace is split into five areas: Write, Plan, Research, Library, and Settings. Library entries cover story docs, characters, locations, lore, artifacts, research, critiques, editorial notes, and writing tips. File import supports `.txt`, `.md`, and `.docx` files directly in the client.
+The desktop workspace is split into three areas: Write, Library, and Settings. Library entries cover story docs, characters, locations, lore, artifacts, research, critiques, editorial notes, and writing tips. File import supports `.txt`, `.md`, and `.docx` files directly in the client.
 
 ## Stack
 
@@ -29,7 +29,7 @@ writr2.0/
 │   ├── src/
 │   │   ├── components/     # Editor, library, setup wizard, and UI components
 │   │   ├── lib/            # File/source handlers, Stronghold/store, HTTP client
-│   │   ├── pages/          # Setup, workspace, write, plan, research, library, settings
+│   │   ├── pages/          # Setup, workspace, write, library, settings
 │   │   ├── types/          # Shared TypeScript interfaces
 │   │   └── validators/     # Valibot schemas
 │   └── src-tauri/          # Rust backend, Tauri plugins, capabilities, icons
@@ -43,7 +43,7 @@ writr2.0/
 
 - Node.js 20+ and Bun (used by Tauri's `beforeDevCommand` and `beforeBuildCommand` in `writr/src-tauri/tauri.conf.json`)
 - Rust toolchain and platform dependencies for [Tauri v2](https://v2.tauri.app/start/prerequisites/)
-- [Ollama](https://ollama.com/) running locally on `http://127.0.0.1:11434` for local embeddings and local chat models
+- [Ollama](https://ollama.com/) running locally on `http://127.0.0.1:11434` for local chat models
 - A Supabase project for authentication in `backend/`
 
 ## Getting started
@@ -81,7 +81,7 @@ bun run tauri dev
 Vite serves the frontend on `http://localhost:1420` and Tauri opens the desktop window.
 
 > [!NOTE]
-> On first launch, sign in and complete `/setup` to verify Ollama, download `nomic-embed-text` (~270 MB), and choose a local or cloud chat model.
+> On first launch, sign in and complete `/setup` to verify Ollama and choose a local or cloud chat model.
 
 ## Scripts and checks
 

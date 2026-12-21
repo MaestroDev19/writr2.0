@@ -2,17 +2,33 @@ import { appDataDir, join } from "@tauri-apps/api/path";
 import { LazyStore } from "@tauri-apps/plugin-store";
 import { type Store, Stronghold } from "@tauri-apps/plugin-stronghold";
 import * as v from "valibot";
-import type { AuthSession } from "@/types";
+
+import type { AuthSession, Book, Page } from "@/types";
 
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-
+const ActiveWorkspaceStateSchema = v.object({
+  currentBookId: v.nullable(v.string()),
+  currentPageId: v.nullable(v.string()),
+  // Optional: remembers the last open chapter per book when switching books
+  lastPageByBook: v.optional(v.record(v.string(), v.string()), {}),
+});
 interface SettingsStoreInterface {
   get<T>(key: string): Promise<T | null | undefined>;
   set(key: string, value: unknown): Promise<void>;
   delete(key: string): Promise<boolean>;
   save(): Promise<void>;
 }
-
+export type ActiveWorkspaceState = v.InferOutput<typeof ActiveWorkspaceStateSchema>;
+export interface ActiveBookContext {
+  books: readonly Book[];
+  currentBook: Book | null;
+  currentPage: Page | null;
+}
+export interface CurrentWorkspaceStoreInterface {
+  get(): Promise<ActiveWorkspaceState>;
+  set(selection: { bookId: string; pageId?: string | null }): Promise<void>;
+  clear(): Promise<void>;
+}
 // Settings store for non-sensitive data (theme, flags, preferences)
 export const settingsStore: SettingsStoreInterface = isTauri
   ? new LazyStore("settings.json")
@@ -243,7 +259,6 @@ export async function getStoredUserProfile(): Promise<StoredUserProfile> {
 }
 
 const StoredSetupConfigSchema = v.object({
-  embed_model: v.optional(v.string()),
   chat_mode: v.picklist(["local", "byok"]),
   chat_model: v.string(),
   updated_at: v.optional(v.string()),
@@ -292,3 +307,40 @@ export async function setSetupCompleted(completed: boolean): Promise<void> {
   await settingsStore.set("setup_completed", completed);
   await settingsStore.save();
 }
+
+const ACTIVE_WORKSPACE_KEY = "active_workspace";
+
+const EMPTY_WORKSPACE_STATE: ActiveWorkspaceState = {
+  currentBookId: null,
+  currentPageId: null,
+  lastPageByBook: {},
+};
+
+export const currentWorkspaceStore: CurrentWorkspaceStoreInterface = {
+  async get(): Promise<ActiveWorkspaceState> {
+    const raw = await settingsStore.get<unknown>(ACTIVE_WORKSPACE_KEY);
+    const parsed = v.safeParse(ActiveWorkspaceStateSchema, raw);
+    return parsed.success ? parsed.output : EMPTY_WORKSPACE_STATE;
+  },
+  async set(selection: { bookId: string; pageId?: string | null }): Promise<void> {
+    const current = await this.get();
+    const bookmarks = { ...current.lastPageByBook };
+    const nextPageId =
+      selection.pageId === undefined ? (bookmarks[selection.bookId] ?? null) : selection.pageId;
+    if (nextPageId) {
+      bookmarks[selection.bookId] = nextPageId;
+    } else if (selection.pageId === null) {
+      delete bookmarks[selection.bookId];
+    }
+    await settingsStore.set(ACTIVE_WORKSPACE_KEY, {
+      currentBookId: selection.bookId,
+      currentPageId: nextPageId,
+      lastPageByBook: bookmarks,
+    });
+    await settingsStore.save();
+  },
+  async clear(): Promise<void> {
+    await settingsStore.delete(ACTIVE_WORKSPACE_KEY);
+    await settingsStore.save();
+  },
+};

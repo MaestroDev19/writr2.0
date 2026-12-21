@@ -60,7 +60,7 @@ export function SetupStepper({ step, onSelectStep, canAccessStep }: SetupStepper
     <>
       <header
         data-tauri-drag-region
-        className="flex h-10 w-full shrink-0 items-center justify-between border-b border-border/50 bg-white/70 px-4 backdrop-blur-sm dark:bg-[#202020]/70 dark:border-white/5"
+        className="flex h-(--titlebar-height) w-full shrink-0 items-center justify-between border-b border-border/50 bg-white/70 ps-4 pe-[calc(var(--spacing)*4+var(--window-controls-inset-end))] backdrop-blur-sm dark:border-white/5 dark:bg-[#202020]/70"
       >
         <div className="flex items-center gap-2">
           <span className="flex size-4 items-center justify-center rounded-xs bg-foreground text-[10px] font-bold text-background">

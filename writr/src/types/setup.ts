@@ -2,7 +2,6 @@ export type LLMProvider = "ollama" | "claude" | "gemini" | "openai" | "deepseek"
 
 export interface SetupConfig {
   ollamaInstalled: boolean;
-  embedModelInstalled: boolean;
   chatModelType: "local" | "byok";
   localModel?: string;
   byokProvider?: LLMProvider;

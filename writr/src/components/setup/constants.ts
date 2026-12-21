@@ -1,4 +1,4 @@
-import { BookOpen, Bot, HardDrive, ShieldCheck, Sparkles } from "lucide-react";
+import { BookOpen, Bot, HardDrive, ShieldCheck } from "lucide-react";
 import { getDefaultCloudModel } from "@/constants/models";
 import type { LocalModelTier, ProviderInfo } from "@/types";
 
@@ -83,7 +83,6 @@ export const LOCAL_TIERS: LocalModelTier[] = [
 export const SETUP_STEPS = [
   { title: "Welcome", icon: BookOpen },
   { title: "AI Engine", icon: HardDrive },
-  { title: "Smart Search", icon: Sparkles },
   { title: "Assistant", icon: Bot },
   { title: "Ready", icon: ShieldCheck },
 ] as const;

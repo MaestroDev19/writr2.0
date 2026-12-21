@@ -1,12 +1,15 @@
-import { BookSearchIcon, FileTextIcon, SparklesIcon } from "lucide-react";
-import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { ArrowRightIcon } from "lucide-react";
 import type * as React from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import * as v from "valibot";
 
+import { StoryDocAiForm } from "@/components/library/story-doc-ai-form";
 import {
-  buildExcerptFromContent,
-  categoryToGroup,
+  buildEntriesFromCandidates,
+  buildSingleEntry,
+  CardFieldsSection,
+} from "@/components/library/story-doc-card-fields";
+import {
   type ExtractedCandidate,
   extractCandidatesFromDraft,
   LibraryCategorySchema,
@@ -14,121 +17,42 @@ import {
   parseTagsInput,
   synthesizeCardFromNotes,
 } from "@/components/library/story-doc-draft";
+import { StoryDocExtractForm } from "@/components/library/story-doc-extract-form";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
-import { DESKTOP_PILL_SPRING, INSTANT_TRANSITION } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LIBRARY_CATEGORY_LABELS, type LibraryCategory, type LibraryEntry } from "@/types/library";
 
-type CreationMode = "blank" | "ai" | "extract";
-
-const CREATION_MODES: readonly { value: CreationMode; label: string }[] = [
-  { value: "blank", label: "Blank card" },
-  { value: "ai", label: "Build with AI" },
-  { value: "extract", label: "Extract from draft" },
-];
+const CreationModeSchema = v.picklist(["blank", "ai", "extract"]);
+type CreationMode = v.InferOutput<typeof CreationModeSchema>;
 
 const CATEGORY_OPTIONS = Object.entries(LIBRARY_CATEGORY_LABELS) as [LibraryCategory, string][];
 
-interface ModeTabButtonProps {
-  value: CreationMode;
-  label: string;
-  active: boolean;
-  onSelect: (mode: CreationMode) => void;
-}
+const MODE_TABS: readonly { value: CreationMode; label: string }[] = [
+  { value: "blank", label: "Blank Card" },
+  { value: "ai", label: "Build with AI" },
+  { value: "extract", label: "Extract" },
+];
 
-function ModeTabButton({ value, label, active, onSelect }: ModeTabButtonProps) {
-  const reduceMotion = useReducedMotion();
-  const pillTransition = reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING;
-
-  const handleClick = useCallback(() => {
-    onSelect(value);
-  }, [onSelect, value]);
-
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={handleClick}
-      className={cn(
-        "relative flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[6px] px-2.5 text-[13px] font-medium transition-colors duration-120 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring select-none",
-        active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {active && (
-        <motion.span
-          layoutId="new-story-doc-mode"
-          transition={pillTransition}
-          aria-hidden="true"
-          className="absolute inset-0 rounded-[6px] bg-card shadow-xs ring-1 ring-border"
-        />
-      )}
-      <span className="relative z-10 inline-flex items-center gap-1.5">
-        {value === "blank" && <FileTextIcon className="size-3.5" aria-hidden="true" />}
-        {value === "ai" && <SparklesIcon className="size-3.5" aria-hidden="true" />}
-        {value === "extract" && <BookSearchIcon className="size-3.5" aria-hidden="true" />}
-        <span>{label}</span>
-      </span>
-    </button>
-  );
-}
-
-interface CandidateRowProps {
-  candidate: ExtractedCandidate;
-  onToggle: (id: string, checked: boolean) => void;
-}
-
-function CandidateRow({ candidate, onToggle }: CandidateRowProps) {
-  const handleCheckedChange = useCallback(
-    (checked: boolean) => {
-      onToggle(candidate.id, checked);
-    },
-    [candidate.id, onToggle],
-  );
-
-  return (
-    <label
-      htmlFor={candidate.id}
-      className="flex cursor-pointer items-start gap-2.5 rounded-[6px] border border-border bg-card p-3 transition-colors duration-120 ease-out hover:border-foreground/20"
-    >
-      <Checkbox
-        id={candidate.id}
-        checked={candidate.selected}
-        onCheckedChange={handleCheckedChange}
-        className="mt-0.5"
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-[13px] font-semibold text-foreground">
-            {candidate.title}
-          </span>
-          <span className="shrink-0 rounded-full border border-border bg-canvas-soft px-2 py-0.5 text-[11px] text-muted-foreground">
-            {LIBRARY_CATEGORY_LABELS[candidate.category]}
-          </span>
-        </div>
-        <p className="line-clamp-2 text-xs text-muted-foreground">{candidate.excerpt}</p>
-      </div>
-    </label>
-  );
-}
+const SEGMENTED_TAB_CLASS =
+  "h-full flex-1 gap-1.5 rounded-none px-2 text-[11px] font-medium tracking-[0.06em] uppercase text-muted-foreground shadow-none ring-0 transition-colors duration-120 hover:text-foreground aria-pressed:border aria-pressed:border-foreground/15 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-none aria-pressed:ring-0 data-pressed:border data-pressed:border-foreground/15 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-none data-pressed:ring-0";
 
 interface DialogBodyProps {
   onClose: () => void;
@@ -138,27 +62,26 @@ interface DialogBodyProps {
 function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
   const [mode, setMode] = useState<CreationMode>("ai");
   const [category, setCategory] = useState<LibraryCategory>("character");
-
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [tagsText, setTagsText] = useState("");
   const [roughNotes, setRoughNotes] = useState("");
   const [hasPreview, setHasPreview] = useState(false);
-
   const [draftText, setDraftText] = useState("");
   const [candidates, setCandidates] = useState<ExtractedCandidate[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleModeChange = useCallback((next: CreationMode) => {
-    setMode(next);
-    setErrorMessage(null);
+  const handleModeGroupChange = useCallback((groupValue: string[]) => {
+    const parsed = v.safeParse(CreationModeSchema, groupValue[0]);
+    if (parsed.success) {
+      setMode(parsed.output);
+      setErrorMessage(null);
+    }
   }, []);
 
   const handleCategoryChange = useCallback((value: unknown) => {
     const parsed = v.safeParse(LibraryCategorySchema, value);
-    if (parsed.success) {
-      setCategory(parsed.output);
-    }
+    if (parsed.success) setCategory(parsed.output);
   }, []);
 
   const handleTitleChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
@@ -220,20 +143,7 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
         setErrorMessage("Scan a draft and select at least one card to save.");
         return;
       }
-      const created: LibraryEntry[] = approved.map((item, idx) => ({
-        id: `lib-${Date.now()}-${idx}`,
-        ownerId: "local",
-        title: item.title,
-        category: item.category,
-        excerpt: item.excerpt,
-        content: item.content,
-        tags: item.tags,
-        group: categoryToGroup(item.category),
-        assistantStatus: "ready",
-        chunkCount: 1,
-        updatedAt: "Just now",
-      }));
-      onSaveEntries(created);
+      onSaveEntries(buildEntriesFromCandidates(approved));
       onClose();
       return;
     }
@@ -248,230 +158,156 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
       setErrorMessage(parsed.issues[0]?.message ?? "Check your card fields and try again.");
       return;
     }
-    const entry: LibraryEntry = {
-      id: `lib-${Date.now()}`,
-      ownerId: "local",
-      title: parsed.output.title,
-      category: parsed.output.category,
-      excerpt: buildExcerptFromContent(parsed.output.content),
-      content: parsed.output.content,
-      tags: parsed.output.tags,
-      group: categoryToGroup(parsed.output.category),
-      assistantStatus: "ready",
-      chunkCount: parsed.output.content ? 1 : 0,
-      updatedAt: "Just now",
-    };
-    onSaveEntries([entry]);
+    onSaveEntries([buildSingleEntry(parsed.output)]);
     onClose();
   }, [candidates, category, content, mode, onClose, onSaveEntries, tagsText, title]);
 
-  const selectedExtractCount = candidates.filter((item) => item.selected).length;
+  const cardValues = useMemo(() => ({ title, content, tagsText }), [content, tagsText, title]);
+  const cardHandlers = useMemo(
+    () => ({
+      onTitleChange: handleTitleChange,
+      onContentChange: handleContentChange,
+      onTagsChange: handleTagsChange,
+    }),
+    [handleContentChange, handleTagsChange, handleTitleChange],
+  );
+  const modeValues = useMemo(() => [mode], [mode]);
+
+  const selectedCount = candidates.filter((item) => item.selected).length;
   const saveButtonLabel =
-    mode === "extract" && selectedExtractCount > 0
-      ? `Save ${selectedExtractCount} ${selectedExtractCount === 1 ? "card" : "cards"}`
+    mode === "extract" && selectedCount > 0
+      ? `Save ${selectedCount} ${selectedCount === 1 ? "Card" : "Cards"}`
       : "Save to Library";
 
   return (
-    <div className="flex flex-col gap-4">
-      <DialogHeader className="gap-1">
-        <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
+    <>
+      <DialogHeader className="gap-1.5 bg-card px-6 pt-6 pb-4">
+        <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          02 / Story Bible
+        </span>
+        <DialogTitle className="text-[22px] leading-tight font-normal tracking-tight text-foreground">
           New Story Document
         </DialogTitle>
-        <DialogDescription className="text-xs text-muted-foreground">
-          Capture story details, structure rough notes, or pull cards from an existing draft.
+        <DialogDescription className="text-[13px] leading-relaxed tracking-[0.019em] text-muted-foreground">
+          Capture story details, structure rough notes, or pull cards from a draft.
         </DialogDescription>
       </DialogHeader>
 
-      <LayoutGroup id="new-story-doc-modes">
-        <fieldset
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-card px-6 pb-5">
+        <ToggleGroup
           aria-label="Creation mode"
-          className="flex items-center gap-1 rounded-[8px] border-0 bg-muted/75 p-1"
+          variant="segmented"
+          value={modeValues}
+          onValueChange={handleModeGroupChange}
+          spacing={1}
+          className="h-10 w-full items-stretch rounded-none border border-foreground/12 bg-muted p-1"
         >
-          {CREATION_MODES.map((item) => (
-            <ModeTabButton
-              key={item.value}
-              value={item.value}
-              label={item.label}
-              active={mode === item.value}
-              onSelect={handleModeChange}
-            />
+          {MODE_TABS.map((tab) => (
+            <ToggleGroupItem key={tab.value} value={tab.value} className={SEGMENTED_TAB_CLASS}>
+              {mode === tab.value && (
+                <span aria-hidden="true" className="text-[9px] leading-none">
+                  ▸
+                </span>
+              )}
+              <span>{tab.label}</span>
+            </ToggleGroupItem>
           ))}
-        </fieldset>
-      </LayoutGroup>
+        </ToggleGroup>
 
-      {mode !== "extract" && (
-        <div className="flex items-center gap-2 rounded-[6px] border border-border bg-canvas-soft px-3 py-2">
-          <label htmlFor="new-doc-category" className="text-xs font-medium text-muted-foreground">
-            Category
-          </label>
-          <Select value={category} onValueChange={handleCategoryChange}>
-            <SelectTrigger
-              id="new-doc-category"
-              size="sm"
-              className="h-7 rounded-[6px] bg-card text-xs"
-            >
-              <SelectValue>{LIBRARY_CATEGORY_LABELS[category]}</SelectValue>
-            </SelectTrigger>
-            <SelectContent align="start">
-              {CATEGORY_OPTIONS.map(([val, label]) => (
-                <SelectItem key={val} value={val}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
+        <div className="flex flex-col gap-4 rounded-none border border-foreground/12 bg-muted/50 p-4">
+          {mode !== "extract" && (
+            <Field orientation="horizontal" className="items-center justify-between gap-4">
+              <div className="flex flex-col gap-0.5">
+                <FieldLabel htmlFor="new-doc-category" className="text-[13px] font-medium">
+                  Category
+                </FieldLabel>
+                <FieldDescription className="text-xs text-muted-foreground">
+                  Groups this card inside your Story Bible.
+                </FieldDescription>
+              </div>
+              <Select value={category} onValueChange={handleCategoryChange}>
+                <SelectTrigger
+                  id="new-doc-category"
+                  className="h-9 w-36 rounded-none border-foreground/12 bg-card text-[13px] shadow-none"
+                >
+                  <SelectValue>{LIBRARY_CATEGORY_LABELS[category]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent align="end" className="rounded-none">
+                  <SelectGroup>
+                    {CATEGORY_OPTIONS.map(([val, label]) => (
+                      <SelectItem key={val} value={val} className="rounded-none">
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
 
-      {mode === "ai" && (
-        <div className="flex flex-col gap-2.5">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="new-doc-rough-notes" className="text-xs font-medium text-foreground">
-              Paste rough notes or describe what you want captured
-            </label>
-            <Textarea
-              id="new-doc-rough-notes"
-              value={roughNotes}
-              onChange={handleRoughNotesChange}
-              placeholder="The Ferryman only speaks on tide bells, carries a brass tally-slate, owes a debt to Ivo Vane..."
-              className="min-h-24 resize-none rounded-[6px] bg-card text-[13px] leading-relaxed"
+          {mode === "ai" && (
+            <StoryDocAiForm
+              roughNotes={roughNotes}
+              onRoughNotesChange={handleRoughNotesChange}
+              onDraftCard={handleDraftCard}
             />
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
-              Nothing is saved until you review and approve the card below.
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleDraftCard}
-              className="h-8 gap-1.5 rounded-[6px] bg-card px-3 text-xs font-medium"
-            >
-              <SparklesIcon className="size-3.5" aria-hidden="true" />
-              Draft card
-            </Button>
-          </div>
-        </div>
-      )}
+          )}
 
-      {mode === "extract" && (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="new-doc-draft-source" className="text-xs font-medium text-foreground">
-              Paste a chapter or scene excerpt
-            </label>
-            <Textarea
-              id="new-doc-draft-source"
-              value={draftText}
-              onChange={handleDraftTextChange}
-              placeholder="Paste paragraphs from your draft to pull out characters, places, or lore..."
-              className="min-h-24 resize-none rounded-[6px] bg-card text-[13px] leading-relaxed"
+          {mode === "extract" && (
+            <StoryDocExtractForm
+              draftText={draftText}
+              candidates={candidates}
+              onDraftTextChange={handleDraftTextChange}
+              onScanDraft={handleScanDraft}
+              onToggleCandidate={handleToggleCandidate}
             />
-          </div>
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleScanDraft}
-              className="h-8 gap-1.5 rounded-[6px] bg-card px-3 text-xs font-medium"
-            >
-              <BookSearchIcon className="size-3.5" aria-hidden="true" />
-              Scan draft
-            </Button>
-          </div>
-          {candidates.length > 0 && (
-            <div className="flex max-h-44 flex-col gap-2 overflow-y-auto rounded-[6px] border border-border bg-canvas-soft p-2.5">
-              {candidates.map((candidate) => (
-                <CandidateRow
-                  key={candidate.id}
-                  candidate={candidate}
-                  onToggle={handleToggleCandidate}
-                />
-              ))}
-            </div>
+          )}
+
+          {(mode === "blank" || (mode === "ai" && hasPreview)) && (
+            <CardFieldsSection
+              showPreviewBadge={mode === "ai"}
+              values={cardValues}
+              handlers={cardHandlers}
+            />
           )}
         </div>
-      )}
 
-      {(mode === "blank" || (mode === "ai" && hasPreview)) && (
-        <>
-          {mode === "ai" && <Separator />}
-          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-canvas-soft p-3.5">
-            {mode === "ai" && (
-              <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                Preview (editable before saving)
-              </span>
-            )}
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="new-doc-title" className="text-xs font-medium text-foreground">
-                Title
-              </label>
-              <Input
-                id="new-doc-title"
-                value={title}
-                onChange={handleTitleChange}
-                placeholder="e.g. The Ferryman"
-                className="h-8 rounded-[6px] bg-card text-[13px]"
+        {errorMessage && (
+          <p role="alert" className="text-xs font-medium text-destructive">
+            {errorMessage}
+          </p>
+        )}
+      </div>
+
+      <DialogFooter className="flex-row items-center justify-between border-t border-foreground/12 bg-card px-6 py-4 sm:justify-between">
+        <span className="text-[10px] leading-none font-normal tracking-[0.08em] text-muted-foreground uppercase">
+          Saved after review
+        </span>
+        <div className="flex items-center gap-4">
+          <DialogClose
+            render={
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-none px-1 py-1 text-[11px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="new-doc-notes" className="text-xs font-medium text-foreground">
-                Notes
-              </label>
-              <Textarea
-                id="new-doc-notes"
-                value={content}
-                onChange={handleContentChange}
-                placeholder="Write details, background lore, or editorial notes..."
-                className="min-h-24 resize-none rounded-[6px] bg-card text-[13px] leading-relaxed"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="new-doc-tags" className="text-xs font-medium text-foreground">
-                Tags
-              </label>
-              <Input
-                id="new-doc-tags"
-                value={tagsText}
-                onChange={handleTagsChange}
-                placeholder="harbor, act-1 (comma separated)"
-                className="h-8 rounded-[6px] bg-card text-xs"
-              />
-            </div>
-          </div>
-        </>
-      )}
-
-      {errorMessage && (
-        <p role="alert" className="text-xs font-medium text-destructive">
-          {errorMessage}
-        </p>
-      )}
-
-      <DialogFooter className="border-t border-border pt-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onClose}
-          className="h-8 rounded-[6px] px-3 text-[13px] shadow-none"
-        >
-          Discard
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          onClick={handleSave}
-          className="h-8 rounded-[6px] bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary-active"
-        >
-          {saveButtonLabel}
-        </Button>
+            }
+          >
+            <span className="text-foreground/35">[</span>
+            <span>Cancel</span>
+            <span className="text-foreground/35">]</span>
+          </DialogClose>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSave}
+            className="h-9 gap-1.5 rounded-none px-4 text-[11px] font-medium tracking-[0.06em] uppercase shadow-none"
+          >
+            <span>{saveButtonLabel}</span>
+            <ArrowRightIcon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </Button>
+        </div>
       </DialogFooter>
-    </div>
+    </>
   );
 }
 
@@ -488,7 +324,10 @@ export function NewStoryDocDialog({ open, onOpenChange, onSaveEntries }: NewStor
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-canvas p-5 sm:max-w-xl">
+      <DialogContent
+        showCloseButton
+        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-none border border-foreground/12 bg-canvas p-0 shadow-none ring-0 sm:max-w-xl"
+      >
         <NewStoryDocDialogBody
           key={open ? "open" : "closed"}
           onClose={handleClose}
@@ -498,3 +337,5 @@ export function NewStoryDocDialog({ open, onOpenChange, onSaveEntries }: NewStor
     </Dialog>
   );
 }
+
+export { NewStoryDocDialog as NewStoryDocDrawer };

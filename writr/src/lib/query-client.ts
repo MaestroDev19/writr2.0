@@ -30,7 +30,7 @@ export const queryClient = new QueryClient({
 
 /**
  * Hierarchical query key factory (qk-factory-pattern).
- * Ensures consistency, type safety, and targeted cache invalidation.
+ * Scoped to external/async services (Ollama HTTP daemon, remote Auth API, and Plugin Store settings).
  */
 export const queryKeys = {
   all: ["writr"] as const,
@@ -58,12 +58,5 @@ export const queryKeys = {
     chat: () => [...queryKeys.settings.all(), "chat"] as const,
     ai: () => [...queryKeys.settings.all(), "ai"] as const,
     exportPath: () => [...queryKeys.settings.all(), "exportPath"] as const,
-  },
-
-  // Drafts & Story Folders
-  drafts: {
-    all: () => [...queryKeys.all, "drafts"] as const,
-    tree: () => [...queryKeys.drafts.all(), "tree"] as const,
-    root: () => [...queryKeys.drafts.all(), "root"] as const,
   },
 } as const;

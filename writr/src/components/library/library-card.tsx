@@ -1,124 +1,116 @@
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback } from "react";
 
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { DESKTOP_PILL_SPRING, INSTANT_TRANSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import {
-  LIBRARY_ASSISTANT_STATUS_COPY,
-  LIBRARY_CATEGORY_LABELS,
-  type LibraryAssistantStatus,
-  type LibraryEntry,
-} from "@/types/library";
-
-function getStatusDotClass(status: LibraryAssistantStatus): string {
-  if (status === "error") return "bg-destructive";
-  if (status === "reading") return "bg-sticker-orange";
-  return "bg-sticker-green";
-}
-
-function getStatusTitle(status: LibraryAssistantStatus): string {
-  return `${LIBRARY_ASSISTANT_STATUS_COPY[status].label} — ${LIBRARY_ASSISTANT_STATUS_COPY[status].description}`;
-}
+import { LIBRARY_CATEGORY_LABELS, type LibraryEntry } from "@/types/library";
 
 export interface LibraryItemProps {
   entry: LibraryEntry;
+  index: number;
   selected: boolean;
-  dimmed: boolean;
   onSelect: (id: string) => void;
 }
 
-export function LibraryCardItem({ entry, selected, dimmed, onSelect }: LibraryItemProps) {
-  const statusTitle = getStatusTitle(entry.assistantStatus);
-  const dotClass = getStatusDotClass(entry.assistantStatus);
+function formatEntryIndex(index: number): string {
+  return String(index + 1).padStart(2, "0");
+}
+
+export function LibraryCardItem({ entry, index, selected, onSelect }: LibraryItemProps) {
+  const reduceMotion = useReducedMotion();
+  const categoryLabel = LIBRARY_CATEGORY_LABELS[entry.category];
+  const indexLabel = formatEntryIndex(index);
 
   const handleClick = useCallback(() => {
     onSelect(entry.id);
   }, [entry.id, onSelect]);
 
   return (
-    <button
+    <motion.button
       type="button"
       aria-pressed={selected}
       onClick={handleClick}
+      whileTap={reduceMotion ? undefined : { scale: 0.985 }}
+      transition={reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING}
       className={cn(
-        "group flex min-h-40 w-full flex-col justify-between rounded-lg border bg-card p-5 text-left shadow-sm transition-[opacity,border-color,background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group flex w-full flex-col rounded-none border p-5 text-left transition-[border-color,background-color] duration-120 ease-out outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
         selected
-          ? "border-primary/60 bg-card ring-1 ring-primary/20"
-          : "border-border hover:border-foreground/20",
-        dimmed && "opacity-55 hover:opacity-100 focus-visible:opacity-100",
+          ? "border-primary bg-card ring-1 ring-primary/25"
+          : "border-foreground/12 bg-card hover:border-foreground/30 hover:bg-muted/35 active:bg-accent/50",
       )}
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center rounded-full border border-border bg-canvas-soft px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            {LIBRARY_CATEGORY_LABELS[entry.category]}
-          </span>
-          <span title={statusTitle} className="inline-flex items-center">
-            <span className="sr-only">{statusTitle}</span>
-            <span className={cn("size-1.5 rounded-full", dotClass)} aria-hidden="true" />
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <h2 className="line-clamp-1 text-[15px] font-semibold tracking-tight text-card-foreground">
-            {entry.title}
-          </h2>
-          <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
-            {entry.excerpt}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 flex items-center justify-between gap-2 text-xs text-ink-faint">
-        <span className="truncate">
-          {entry.tags
-            .slice(0, 2)
-            .map((tag) => `#${tag}`)
-            .join("  ")}
+      <div className="flex flex-col gap-1.5 pb-4">
+        <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-foreground uppercase tabular-nums">
+          {indexLabel} / {categoryLabel}
         </span>
-        <span className="shrink-0 tabular-nums">{entry.updatedAt}</span>
+        <h2 className="line-clamp-1 text-[19px] leading-snug font-normal tracking-tight text-card-foreground">
+          {entry.title}
+        </h2>
       </div>
-    </button>
+
+      <div className="flex-1 border-t border-foreground/12 py-4">
+        <p className="line-clamp-3 text-[13px] leading-6 text-foreground/75">{entry.excerpt}</p>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 border-t border-foreground/12 pt-3.5">
+        <span className="text-[10px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase tabular-nums">
+          Updated {entry.updatedAt}
+        </span>
+      </div>
+    </motion.button>
   );
 }
 
-export function LibraryListRow({ entry, selected, dimmed, onSelect }: LibraryItemProps) {
-  const statusTitle = getStatusTitle(entry.assistantStatus);
-  const dotClass = getStatusDotClass(entry.assistantStatus);
+export function LibraryListRow({ entry, index, selected, onSelect }: LibraryItemProps) {
+  const reduceMotion = useReducedMotion();
+  const categoryLabel = LIBRARY_CATEGORY_LABELS[entry.category];
+  const indexLabel = formatEntryIndex(index);
 
   const handleClick = useCallback(() => {
     onSelect(entry.id);
   }, [entry.id, onSelect]);
 
   return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={handleClick}
+    <Item
+      role="listitem"
+      variant="outline"
+      render={
+        <motion.button
+          type="button"
+          aria-pressed={selected}
+          onClick={handleClick}
+          whileTap={reduceMotion ? undefined : { scale: 0.992 }}
+          transition={reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING}
+        />
+      }
       className={cn(
-        "flex min-h-11 w-full items-center gap-3 rounded-[6px] border px-3.5 py-2 text-left transition-[opacity,border-color,background-color] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "w-full flex-col items-stretch gap-2 rounded-none px-5 py-4 text-left transition-[border-color,background-color] duration-120 ease-out select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
         selected
-          ? "border-primary/60 bg-card ring-1 ring-primary/20"
-          : "border-transparent bg-card/70 hover:border-border hover:bg-card",
-        dimmed && "opacity-55 hover:opacity-100 focus-visible:opacity-100",
+          ? "border-primary bg-card ring-1 ring-primary/25"
+          : "border-foreground/12 bg-card hover:border-foreground/30 hover:bg-muted/35 active:bg-accent/50",
       )}
     >
-      <span title={statusTitle} className="flex size-4 shrink-0 items-center justify-center">
-        <span className="sr-only">{statusTitle}</span>
-        <span className={cn("size-2 rounded-full", dotClass)} aria-hidden="true" />
-      </span>
+      <div className="flex w-full items-center justify-between gap-4">
+        <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-foreground uppercase tabular-nums">
+          {indexLabel} / {categoryLabel}
+        </span>
+        <ItemActions className="shrink-0">
+          <span className="text-[10px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase tabular-nums">
+            Updated {entry.updatedAt}
+          </span>
+        </ItemActions>
+      </div>
 
-      <span className="w-22 shrink-0 truncate rounded-full border border-border bg-canvas-soft px-2.5 py-0.5 text-center text-[11px] font-medium text-muted-foreground">
-        {LIBRARY_CATEGORY_LABELS[entry.category]}
-      </span>
+      <ItemContent className="min-w-0 gap-1">
+        <ItemTitle className="line-clamp-1 text-[19px] leading-snug font-normal tracking-tight text-card-foreground">
+          {entry.title}
+        </ItemTitle>
 
-      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-card-foreground">
-        {entry.title}
-      </span>
-
-      <span className="hidden min-w-0 flex-[1.4] truncate text-[13px] text-muted-foreground md:inline">
-        {entry.excerpt}
-      </span>
-
-      <span className="shrink-0 text-xs text-ink-faint tabular-nums">{entry.updatedAt}</span>
-    </button>
+        <ItemDescription className="line-clamp-2 text-[13px] leading-6 text-foreground/75">
+          {entry.excerpt}
+        </ItemDescription>
+      </ItemContent>
+    </Item>
   );
 }

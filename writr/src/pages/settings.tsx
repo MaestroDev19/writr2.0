@@ -1,17 +1,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpenIcon } from "lucide-react";
+import type * as React from "react";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { AiEngineSection } from "@/components/settings/ai-engine-section";
+import { AppearanceSection } from "@/components/settings/appearance-section";
 import { SettingsRow, SettingsSection } from "@/components/settings/settings-primitives";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettings } from "@/contexts/settings-context";
 import { queryKeys } from "@/lib/query-client";
 import { clearAuthSession, getStoredUserProfile, isTauri } from "@/lib/store";
+import { getScrollTop, recordScrollTop } from "@/lib/view-state-store";
+
+const SETTINGS_SCROLL_KEY = "/workspace/settings";
 
 interface ExportPathRowProps {
   savedPath: string;
@@ -135,15 +140,35 @@ export default function SettingsPage() {
     void handleSignOut();
   }, [handleSignOut]);
 
+  const restoreScrollRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const saved = getScrollTop(SETTINGS_SCROLL_KEY);
+    if (saved > 0) {
+      el.scrollTop = saved;
+    }
+  }, []);
+
+  const handleScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {
+    recordScrollTop(SETTINGS_SCROLL_KEY, event.currentTarget.scrollTop);
+  }, []);
+
   const isLocalOnlyUser = !user || user.email === "local@writr.app";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-canvas-soft">
+    <div
+      ref={restoreScrollRef}
+      data-scroll-view="settings"
+      data-scroll-key={SETTINGS_SCROLL_KEY}
+      onScroll={handleScroll}
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-canvas-soft"
+    >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-6 sm:px-8 sm:py-9">
+        <AppearanceSection />
+
         {isAiLoaded ? (
           <AiEngineSection
-            key={aiDataUpdatedAt}
             settings={aiSettings}
+            dataVersion={aiDataUpdatedAt}
             isSaving={isSavingAi}
             onSave={saveAi}
           />

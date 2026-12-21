@@ -1,25 +1,56 @@
-export type StoryDocKind = "canon" | "craft";
+import * as v from "valibot";
 
-export type StoryDocType =
-  | "story_bible"
-  | "series_bible"
-  | "character"
-  | "world"
-  | "location"
-  | "magic_system"
-  | "faction"
-  | "timeline"
-  | "outline"
-  | "scene_card"
-  | "synopsis"
-  | "style_guide"
-  | "theme";
+export const STORY_DOC_KINDS = ["canon", "craft"] as const;
+export type StoryDocKind = (typeof STORY_DOC_KINDS)[number];
+
+export const STORY_DOC_TYPES = [
+  "story_bible",
+  "series_bible",
+  "character",
+  "world",
+  "location",
+  "magic_system",
+  "faction",
+  "timeline",
+  "outline",
+  "scene_card",
+  "synopsis",
+  "style_guide",
+  "theme",
+] as const;
+
+export type StoryDocType = (typeof STORY_DOC_TYPES)[number];
+
+export const CreateBookOptionsSchema = v.object({
+  title: v.pipe(v.string(), v.trim(), v.minLength(1, "Title is required.")),
+  ownerId: v.pipe(v.string(), v.trim(), v.minLength(1)),
+});
+
+export const CreatePageOptionsSchema = v.object({
+  title: v.pipe(v.string(), v.trim(), v.minLength(1, "Title is required.")),
+  ownerId: v.pipe(v.string(), v.trim(), v.minLength(1)),
+  bookId: v.pipe(v.string(), v.trim(), v.minLength(1)),
+});
+
+export const CreateStoryDocOptionsSchema = v.object({
+  title: v.pipe(v.string(), v.trim(), v.minLength(1, "Title is required.")),
+  ownerId: v.pipe(v.string(), v.trim(), v.minLength(1)),
+  bookId: v.pipe(v.string(), v.trim(), v.minLength(1)),
+  docType: v.picklist(STORY_DOC_TYPES),
+  kind: v.optional(v.picklist(STORY_DOC_KINDS)),
+  aliases: v.optional(v.array(v.pipe(v.string(), v.trim(), v.minLength(1))), []),
+  card: v.optional(v.pipe(v.string(), v.trim()), ""),
+  content: v.optional(v.string(), ""),
+});
+
+export type CreateBookOptions = v.InferInput<typeof CreateBookOptionsSchema>;
+export type CreatePageOptions = v.InferInput<typeof CreatePageOptionsSchema>;
+export type CreateStoryDocOptions = v.InferInput<typeof CreateStoryDocOptionsSchema>;
 
 export interface Book {
   id: string;
   ownerId: string;
   title: string;
-  position: number;
   createdAt: string;
   updatedAt: string;
 }

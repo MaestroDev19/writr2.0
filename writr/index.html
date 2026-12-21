@@ -7,12 +7,15 @@
   <script>
     try {
       const saved = localStorage.getItem("writr-theme");
-      if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-    } catch (e) {}
+      const pref = saved === "light" || saved === "dark" ? saved : "system";
+      const isDark =
+        pref === "dark" ||
+        (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", isDark);
+      document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+    } catch {
+      // Ignore storage access restrictions during pre-paint boot
+    }
   </script>
   <link href="/src/global.css" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,6 +24,7 @@
 </head>
 
 <body>
+  <div data-tauri-decorum-tb></div>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

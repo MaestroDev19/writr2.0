@@ -21,6 +21,15 @@ import { Input } from "@/components/ui/input"
 import { request } from "@/lib/http"
 import { saveAuthSession, saveUserProfile } from "@/lib/store"
 
+function formatSignupError(err: unknown): string {
+    if (typeof err === "string") return err
+    if (err instanceof Error) return err.message
+    if (typeof err === "object" && err !== null && "message" in err) {
+        return String((err as { message: unknown }).message)
+    }
+    return "Failed to create account"
+}
+
 export function SignupForm({
     className,
     ...props
@@ -38,36 +47,34 @@ export function SignupForm({
         },
     })
 
-    const handleSubmit: SubmitHandler<typeof SignupSchema> = async (output: CreateUser) => {
-        setServerError(null)
-        try {
-            const data = await request<SignupResponse>("/api/auth/signup", {
-                method: "POST",
-                body: JSON.stringify(output),
-                skipAuth: true,
-            })
+    const handleTogglePassword = React.useCallback(() => {
+        setShowPassword((prev) => !prev)
+    }, [])
 
-            if (data.session) {
-                await saveAuthSession(data.session)
-            }
-            if (data.user) {
-                await saveUserProfile(data.user)
-            }
+    const handleSubmit = React.useCallback<SubmitHandler<typeof SignupSchema>>(
+        async (output: CreateUser) => {
+            setServerError(null)
+            try {
+                const data = await request<SignupResponse>("/api/auth/signup", {
+                    method: "POST",
+                    body: JSON.stringify(output),
+                    skipAuth: true,
+                })
 
-            // Immediately navigate to setup with replace: true so user cannot navigate back to signup
-            navigate("/setup", { replace: true })
-        } catch (err: unknown) {
-            const msg =
-                typeof err === "string"
-                    ? err
-                    : err instanceof Error
-                    ? err.message
-                    : typeof err === "object" && err !== null && "message" in err
-                    ? String((err as { message: unknown }).message)
-                    : "Failed to create account"
-            setServerError(msg)
-        }
-    }
+                if (data.session) {
+                    await saveAuthSession(data.session)
+                }
+                if (data.user) {
+                    await saveUserProfile(data.user)
+                }
+
+                void navigate("/setup", { replace: true })
+            } catch (err: unknown) {
+                setServerError(formatSignupError(err))
+            }
+        },
+        [navigate],
+    )
 
     return (
         <div className={cn("flex flex-col gap-5", className)} {...props}>
@@ -153,9 +160,9 @@ export function SignupForm({
                                     />
                                     <button
                                         type="button"
-                                        onClick={() => setShowPassword((p) => !p)}
+                                        onClick={handleTogglePassword}
                                         aria-label={showPassword ? "Hide password" : "Show password"}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded-xs"
+                                        className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-xs text-muted-foreground transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:text-foreground"
                                     >
                                         {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                                     </button>
@@ -177,7 +184,7 @@ export function SignupForm({
 
             <div className="flex items-center gap-2 rounded-md border border-border/50 bg-muted/30 p-2.5 text-[11px] text-muted-foreground">
                 <ShieldCheck className="size-4 shrink-0 text-primary" />
-                <span>Zero cloud lock-in. Your sqlite database lives on your disk.</span>
+                <span>Zero cloud lock-in. Your books and notes stay private on your disk.</span>
             </div>
 
             <div className="text-center text-xs text-muted-foreground">

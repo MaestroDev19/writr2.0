@@ -45,13 +45,6 @@ export function StepReady({ config, navigation }: StepReadyProps) {
         <div className="flex items-center justify-between p-3.5">
           <div className="flex items-center gap-2 text-foreground font-medium">
             <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Smart Search</span>
-          </div>
-          <span className="font-mono text-muted-foreground text-[11px]">nomic-embed-text</span>
-        </div>
-        <div className="flex items-center justify-between p-3.5">
-          <div className="flex items-center gap-2 text-foreground font-medium">
-            <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
             <span>Writing Assistant</span>
           </div>
           <span className="font-mono text-muted-foreground text-[11px]">

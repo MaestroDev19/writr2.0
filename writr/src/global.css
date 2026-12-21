@@ -1,26 +1,60 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/hanken-grotesk";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --shadow-xs: 0 0 #0000;
-  --shadow-sm:
-    0 0.175px 1.041px rgb(0 0 0 / 0.01), 0 0.8px 2.925px rgb(0 0 0 / 0.02),
-    0 2.025px 7.847px rgb(0 0 0 / 0.027), 0 4px 18px rgb(0 0 0 / 0.04);
-  --shadow-md:
-    0 1px 3px rgb(0 0 0 / 0.02), 0 4px 12px rgb(0 0 0 / 0.03), 0 12px 28px rgb(0 0 0 / 0.04);
-  --shadow-lg:
-    0 0.5px 1.5px rgb(0 0 0 / 0.015), 0 2px 6px rgb(0 0 0 / 0.02), 0 6px 16px rgb(0 0 0 / 0.03),
-    0 14px 32px rgb(0 0 0 / 0.04), 0 23px 52px rgb(0 0 0 / 0.05);
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  /* 247studio / Agencja brandingowa monochrome primitives */
+  --color-pure-white: #ffffff;
+  --color-ink-black: #000000;
+  --color-obsidian: #1f1f1f;
+  --color-graphite-wash: #333333;
+  --color-slate: #666666;
+  --color-steel: #808080;
+  --color-fog: #999999;
+  --color-pale-mist: #cccccc;
+  --color-vapor: #e6e6e6;
+  --color-ash: #f2f2f2;
+
+  --surface-pure-canvas: #ffffff;
+  --surface-ash-band: #f2f2f2;
+  --surface-vapor-card: #e6e6e6;
+  --surface-hairline: #cccccc;
+  --surface-obsidian-block: #1f1f1f;
+  --surface-ink-black: #000000;
+
+  --text-caption: 10px;
+  --text-caption--line-height: 1.2;
+  --text-body: 14px;
+  --text-body--line-height: 1.25;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 1.25;
+  --text-subheading: 19px;
+  --text-subheading--line-height: 1.2;
+  --text-heading-sm: 28px;
+  --text-heading-sm--line-height: 1.2;
+  --text-heading: 35px;
+  --text-heading--line-height: 1.14;
+  --text-heading-lg: 52px;
+  --text-heading-lg--line-height: 1.2;
+  --text-display: 73px;
+  --text-display--line-height: 1.2;
 }
 
 @theme inline {
   --font-sans:
-    "Inter Variable", "Inter", -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    "Hanken Grotesk Variable", "Hanken Grotesk", -apple-system, system-ui, "Segoe UI", Helvetica,
+    Arial, sans-serif;
+  --font-serif: var(--font-sans);
   --font-heading: var(--font-sans);
+  --font-mono: var(--font-sans);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -72,40 +106,40 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-xs: 4px;
-  --radius-sm: 5px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 16px;
-  --radius-3xl: 16px;
-  --radius-4xl: 9999px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 }
 
 :root {
-  --background: #f7f6f3;
-  --foreground: #191919;
-  --canvas: #fbfaf8;
-  --canvas-soft: #f7f6f3;
-  --ink-secondary: #37352f;
-  --ink-faint: #9b9a97;
+  --background: #ffffff;
+  --foreground: #000000;
+  --canvas: #ffffff;
+  --canvas-soft: #f2f2f2;
+  --ink-secondary: #333333;
+  --ink-faint: #666666;
   --card: #ffffff;
-  --card-foreground: #191919;
+  --card-foreground: #000000;
   --popover: #ffffff;
-  --popover-foreground: #191919;
-  --primary: #0075de;
-  --primary-active: #005bab;
+  --popover-foreground: #000000;
+  --primary: #1d4ed8;
+  --primary-active: #1e40af;
   --primary-foreground: #ffffff;
-  --secondary: #eeece7;
-  --secondary-foreground: #37352f;
-  --muted: #eeece7;
-  --muted-foreground: #6b6862;
-  --accent: #e9e7e2;
-  --accent-foreground: #191919;
+  --secondary: #e6e6e6;
+  --secondary-foreground: #000000;
+  --muted: #f2f2f2;
+  --muted-foreground: #666666;
+  --accent: #e6e6e6;
+  --accent-foreground: #000000;
   --destructive: #d44c47;
-  --border: #e6e4df;
-  --input: #e2e0da;
-  --ring: #8f8b84;
+  --border: #cccccc;
+  --input: #cccccc;
+  --ring: #1d4ed8;
   --sticker-sky: #62aef0;
   --sticker-purple: #d6b6f6;
   --sticker-pink: #ff64c8;
@@ -113,46 +147,50 @@
   --sticker-teal: #2a9d99;
   --sticker-green: #1aae39;
   --sticker-brown: #523410;
-  --chart-1: #0075de;
+  --chart-1: #1d4ed8;
   --chart-2: #2a9d99;
   --chart-3: #dd5b00;
   --chart-4: #1aae39;
-  --chart-5: #6b6862;
-  --radius: 0.5rem;
-  --sidebar: #f3f2ef;
-  --sidebar-foreground: #37352f;
-  --sidebar-primary: #0075de;
+  --chart-5: #666666;
+  --radius: 0px;
+  --titlebar-height: 2.375rem;
+  --header-height: var(--titlebar-height);
+  --window-controls-inset-start: 0px;
+  --window-controls-inset-end: 0px;
+  --sidebar: #f2f2f2;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #1d4ed8;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9e7e2;
-  --sidebar-accent-foreground: #191919;
-  --sidebar-border: #e6e4df;
-  --sidebar-ring: #8f8b84;
+  --sidebar-accent: #e6e6e6;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #cccccc;
+  --sidebar-ring: #1d4ed8;
 }
 
 .dark {
-  --background: #191919;
-  --foreground: #e8e8e6;
-  --canvas: #191919;
-  --canvas-soft: #1f1f1f;
-  --ink-secondary: #c7c6c2;
-  --ink-faint: #6f6e6b;
-  --card: #252525;
-  --card-foreground: #e8e8e6;
-  --popover: #252525;
-  --popover-foreground: #e8e8e6;
-  --primary: #2383e2;
-  --primary-active: #1b6ec2;
+  --background: #111111;
+  --foreground: #ffffff;
+  --canvas: #111111;
+  --canvas-soft: #1a1a1a;
+  --ink-secondary: #cccccc;
+  --ink-faint: #999999;
+  --card: #1f1f1f;
+  --card-foreground: #ffffff;
+  --popover: #262626;
+  --popover-foreground: #ffffff;
+  --primary: #2563eb;
+  --primary-active: #1d4ed8;
   --primary-foreground: #ffffff;
-  --secondary: #2c2c2c;
-  --secondary-foreground: #e8e8e6;
-  --muted: #2a2a2a;
-  --muted-foreground: #9b9a97;
-  --accent: #2f2f2f;
-  --accent-foreground: #e8e8e6;
+  --secondary: #262626;
+  --secondary-foreground: #ffffff;
+  --muted: #262626;
+  --muted-foreground: #999999;
+  --accent: #333333;
+  --accent-foreground: #ffffff;
   --destructive: #eb5757;
-  --border: #2f2f2f;
-  --input: #363636;
-  --ring: #2383e2;
+  --border: #333333;
+  --input: #333333;
+  --ring: #4f8ff7;
   --sticker-sky: #62aef0;
   --sticker-purple: #c59cf2;
   --sticker-pink: #ff64c8;
@@ -160,19 +198,19 @@
   --sticker-teal: #38b2ac;
   --sticker-green: #2dbe4b;
   --sticker-brown: #9c6b3b;
-  --chart-1: #2383e2;
+  --chart-1: #4f8ff7;
   --chart-2: #38b2ac;
   --chart-3: #e6782a;
   --chart-4: #2dbe4b;
-  --chart-5: #9b9a97;
-  --sidebar: #202020;
-  --sidebar-foreground: #d4d3cf;
-  --sidebar-primary: #2383e2;
+  --chart-5: #999999;
+  --sidebar: #1f1f1f;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #2563eb;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2c2c2c;
-  --sidebar-accent-foreground: #e8e8e6;
-  --sidebar-border: #2f2f2f;
-  --sidebar-ring: #2383e2;
+  --sidebar-accent: #333333;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #333333;
+  --sidebar-ring: #4f8ff7;
 }
 /* Notion Inter typography scale */
 @utility type-display-1 {
@@ -223,6 +261,14 @@
   letter-spacing: -0.006em;
 }
 
+@utility type-prose {
+  font-family: var(--font-serif);
+  font-size: clamp(1.125rem, 0.25vw + 1.0625rem, 1.25rem);
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: -0.004em;
+}
+
 @utility type-body-md {
   font-size: 1rem;
   font-weight: 400;
@@ -265,6 +311,7 @@
   html {
     @apply font-sans;
     font-feature-settings:
+      "ss01" 1,
       "lnum" 1,
       "locl" 1;
     -webkit-font-smoothing: antialiased;
@@ -279,6 +326,14 @@
   }
 }
 
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition-duration: 0s;
+  animation-duration: 0s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -288,4 +343,49 @@
     transition-duration: 0.01ms;
     scroll-behavior: auto;
   }
+}
+
+body:has([data-tauri-decorum-tb]:not(:empty)) {
+  --window-controls-inset-end: 138px;
+}
+
+[data-tauri-decorum-tb] {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: 60;
+  display: flex;
+  align-items: stretch;
+  height: var(--titlebar-height, 2.375rem);
+  background-color: transparent;
+  user-select: none;
+}
+
+[data-tauri-decorum-tb]:empty {
+  width: 0;
+  pointer-events: none;
+}
+
+[data-tauri-decorum-tb] .decorum-tb-btn {
+  width: 46px;
+  height: 100%;
+  color: var(--foreground);
+  background-color: transparent;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+[data-tauri-decorum-tb] .decorum-tb-btn:hover {
+  background-color: var(--accent);
+}
+
+[data-tauri-decorum-tb] .decorum-tb-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+[data-tauri-decorum-tb] #decorum-tb-close:hover {
+  background-image: linear-gradient(var(--destructive), var(--destructive));
+  color: var(--primary-foreground);
 }

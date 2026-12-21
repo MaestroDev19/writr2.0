@@ -36,7 +36,6 @@ export interface InstalledChatModel {
 export interface OllamaStatus {
   online: boolean;
   models: string[];
-  hasEmbed: boolean;
   hasChat: boolean;
 }
 
@@ -100,18 +99,15 @@ export async function fetchInstalledChatModels(
 
 export async function checkOllamaStatus(
   baseUrl: string,
-  embedModel = "nomic-embed-text",
   signal?: AbortSignal,
 ): Promise<OllamaStatus> {
   const entries = await fetchOllamaTagEntries(baseUrl, signal);
   const models = entries.map((item) => item.name.toLowerCase());
-  const normalizedEmbed = embedModel.trim().toLowerCase();
   const chatModels = filterInstalledChatModels(entries);
 
   return {
     online: true,
     models,
-    hasEmbed: normalizedEmbed.length > 0 && models.some((name) => name.includes(normalizedEmbed)),
     hasChat: chatModels.length > 0,
   };
 }

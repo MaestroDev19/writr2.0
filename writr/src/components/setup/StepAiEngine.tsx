@@ -24,7 +24,7 @@ interface StepAiEngineProps {
 function EngineStatusBadge({ isOk, isChecking }: { isOk: boolean; isChecking: boolean }) {
   if (isOk) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+      <span className="inline-flex items-center gap-1.5 rounded-none border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
         <CheckCircle2 className="size-3" /> Running and ready
       </span>
     );
@@ -32,14 +32,14 @@ function EngineStatusBadge({ isOk, isChecking }: { isOk: boolean; isChecking: bo
 
   if (isChecking) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 rounded-none border border-border bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">
         <RefreshCw className="size-3 animate-spin" /> Looking for engine...
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+    <span className="inline-flex items-center gap-1.5 rounded-none border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
       Not open yet
     </span>
   );
@@ -122,7 +122,7 @@ export function StepAiEngine({
       ) : (
         <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4 text-xs text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>AI Engine is active. You can now enable smart search.</span>
+          <span>AI Engine is active. You can now choose your writing assistant.</span>
         </div>
       )}
 
@@ -135,7 +135,7 @@ export function StepAiEngine({
           disabled={!isOllamaOk}
           className="gap-2 h-9 rounded-md text-xs font-medium"
         >
-          Next: Smart Search
+          Next: Choose Assistant
           <ArrowRight className="size-3.5" />
         </Button>
       </div>

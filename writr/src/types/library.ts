@@ -1,3 +1,4 @@
+import type { ChunkTemporalState, RagDocType } from "./chunking";
 import type { SupportedExtension } from "./filehandler";
 import type { WebSourceMetadata } from "./sourcehandler";
 
@@ -83,16 +84,16 @@ export interface LibraryEntry {
   chunkCount: number;
   updatedAt: string;
 }
-export interface LibraryEntryChunk {
+export interface LibraryEntryChunk extends ChunkTemporalState {
   id: string;
   libraryEntryId: string;
+  docType?: RagDocType;
   sectionIndex: number;
   sectionTitle: string | null;
   chunkIndex: number;
   content: string;
   contentHash: string;
   tokenCount: number;
-  embedding: number[] | null;
   createdAt: string;
   updatedAt: string;
 }

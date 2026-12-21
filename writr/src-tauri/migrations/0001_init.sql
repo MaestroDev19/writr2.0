@@ -86,7 +86,6 @@ CREATE TABLE IF NOT EXISTS rag_chunks (
   kind          TEXT NOT NULL CHECK (kind IN ('canon', 'craft')),
   doc_type      TEXT NOT NULL,
   chunk_level   TEXT NOT NULL CHECK (chunk_level IN ('detail', 'summary')),
-  cluster_id    INTEGER NOT NULL DEFAULT 0 CHECK (cluster_id >= 0),
   section_index INTEGER NOT NULL DEFAULT 0 CHECK (section_index >= 0),
   section_title TEXT,
   chunk_index   INTEGER NOT NULL CHECK (chunk_index >= 0),
@@ -101,29 +100,6 @@ CREATE VIRTUAL TABLE IF NOT EXISTS rag_chunks_fts USING fts5(
   content,
   content='rag_chunks',
   content_rowid='rowid'
-);
-
--- sqlite-vec 0.1.9: cluster_id PARTITION KEY shards vectors per e-means IVF cluster
--- (cluster_id = 0 for exact Gear 1 scan below 10k chunks; 1..K for Gear 2 e-means IVF).
-CREATE VIRTUAL TABLE IF NOT EXISTS rag_chunks_vec USING vec0(
-  chunk_rowid INTEGER PRIMARY KEY,
-  cluster_id  INTEGER PARTITION KEY,
-  embedding   FLOAT[768] distance_metric=cosine,
-  owner_id    TEXT,
-  source_type TEXT,
-  book_id     TEXT,
-  kind        TEXT,
-  doc_type    TEXT,
-  chunk_level TEXT
-);
-
-CREATE TABLE IF NOT EXISTS rag_centroids (
-  owner_id    TEXT NOT NULL,
-  cluster_id  INTEGER NOT NULL CHECK (cluster_id > 0),
-  embedding   BLOB NOT NULL,
-  chunk_count INTEGER NOT NULL DEFAULT 0 CHECK (chunk_count >= 0),
-  updated_at  TEXT NOT NULL,
-  PRIMARY KEY (owner_id, cluster_id)
 );
 
 CREATE TABLE IF NOT EXISTS index_jobs (
@@ -146,7 +122,6 @@ CREATE INDEX IF NOT EXISTS idx_story_docs_owner_book_kind ON story_docs(owner_id
 CREATE INDEX IF NOT EXISTS idx_library_owner_book_group   ON library_entries(owner_id, book_id, group_name, kind);
 CREATE INDEX IF NOT EXISTS idx_rag_chunks_owner_source    ON rag_chunks(owner_id, source_type, source_id);
 CREATE INDEX IF NOT EXISTS idx_rag_chunks_owner_scope     ON rag_chunks(owner_id, book_id, kind, chunk_level);
-CREATE INDEX IF NOT EXISTS idx_rag_chunks_owner_cluster   ON rag_chunks(owner_id, cluster_id);
 CREATE INDEX IF NOT EXISTS idx_index_jobs_active
   ON index_jobs(owner_id, status, created_at)
   WHERE status IN ('queued', 'running');

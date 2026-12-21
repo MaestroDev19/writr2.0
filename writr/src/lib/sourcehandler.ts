@@ -1,6 +1,3 @@
-import { Readability } from "@mozilla/readability";
-import { invoke } from "@tauri-apps/api/core";
-import { fetch } from "@tauri-apps/plugin-http";
 import * as v from "valibot";
 
 import {
@@ -14,6 +11,10 @@ import { normalizeIngestedText } from "@/lib/sanitize";
 import { isTauri } from "@/lib/store";
 import type { ImportedWebSource, SourceFetchOptions } from "@/types/sourcehandler";
 import { SourceUrlSchema } from "@/validators/sourcehandler";
+
+import { Readability } from "@mozilla/readability";
+import { invoke } from "@tauri-apps/api/core";
+import { fetch } from "@tauri-apps/plugin-http";
 
 export function isAllowedHtmlContentType(header: string | null): boolean {
   if (!header) {

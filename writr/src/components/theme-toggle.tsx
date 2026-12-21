@@ -1,39 +1,93 @@
-import * as React from "react"
-import { Moon, Sun } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import { useCallback } from "react";
+import * as v from "valibot";
 
-export function ThemeToggle({ className }: { className?: string }) {
-    const [isDark, setIsDark] = React.useState<boolean>(() => {
-        if (typeof window === "undefined") return false
-        const saved = localStorage.getItem("writr-theme")
-        if (saved) return saved === "dark"
-        return window.matchMedia("(prefers-color-scheme: dark)").matches
-    })
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  setThemePreference,
+  type ThemePreference,
+  ThemePreferenceSchema,
+  useThemePreference,
+} from "@/lib/theme-store";
+import { cn } from "@/lib/utils";
 
-    React.useEffect(() => {
-        const root = document.documentElement
-        if (isDark) {
-            root.classList.add("dark")
-            localStorage.setItem("writr-theme", "dark")
-        } else {
-            root.classList.remove("dark")
-            localStorage.setItem("writr-theme", "light")
-        }
-    }, [isDark])
+const THEME_LABELS: Record<ThemePreference, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
 
-    return (
-        <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsDark((prev) => !prev)}
-            className={`size-8 rounded-md p-0 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors ${className ?? ""}`}
-            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-        >
-            {isDark ? <Sun className="size-4 text-amber-400" /> : <Moon className="size-4 text-slate-700" />}
-            <span className="sr-only">Toggle theme</span>
-        </Button>
-    )
+interface ThemeToggleProps {
+  className?: string;
 }
 
+export function ThemeToggle({ className }: ThemeToggleProps) {
+  const { preference, resolved } = useThemePreference();
+
+  const handleValueChange = useCallback((nextValue: unknown) => {
+    const parsed = v.safeParse(ThemePreferenceSchema, nextValue);
+    if (parsed.success) {
+      setThemePreference(parsed.output);
+    }
+  }, []);
+
+  const currentLabel = THEME_LABELS[preference];
+  const triggerLabel = `Theme: ${currentLabel}`;
+
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={triggerLabel}
+                  className={cn(
+                    "relative size-8 rounded-md text-muted-foreground transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-muted/60 hover:text-foreground",
+                    className,
+                  )}
+                />
+              }
+            />
+          }
+        >
+          {resolved === "dark" ? (
+            <MoonIcon className="size-4" aria-hidden="true" />
+          ) : (
+            <SunIcon className="size-4" aria-hidden="true" />
+          )}
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{triggerLabel}</TooltipContent>
+      </Tooltip>
+
+      <DropdownMenuContent align="end" sideOffset={6} className="w-36">
+        <DropdownMenuRadioGroup value={preference} onValueChange={handleValueChange}>
+          <DropdownMenuRadioItem value="system">
+            <MonitorIcon aria-hidden="true" />
+            <span>System</span>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="light">
+            <SunIcon aria-hidden="true" />
+            <span>Light</span>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark">
+            <MoonIcon aria-hidden="true" />
+            <span>Dark</span>
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

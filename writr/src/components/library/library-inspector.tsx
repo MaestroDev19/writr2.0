@@ -1,12 +1,19 @@
-import { Maximize2Icon, Minimize2Icon, SparklesIcon, XIcon } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import type * as React from "react";
+import {
+  ArrowLeftIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PanelRightCloseIcon,
+  SparklesIcon,
+  XIcon,
+} from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { DESKTOP_SIDEBAR_SPRING, DESKTOP_VIEW_TRANSITION, INSTANT_TRANSITION } from "@/lib/motion";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { countWords } from "@/lib/manuscript-store";
 import { cn } from "@/lib/utils";
 import {
   LIBRARY_ASSISTANT_STATUS_COPY,
@@ -15,287 +22,341 @@ import {
   type LibraryEntry,
 } from "@/types/library";
 
-const INSPECTOR_WIDTH = 320;
-
 function getStatusIndicatorClass(status: LibraryAssistantStatus): string {
   if (status === "error") return "bg-destructive";
   if (status === "reading") return "bg-sticker-orange";
   return "bg-sticker-green";
 }
 
-export interface LibraryInspectorProps {
-  entry: LibraryEntry | null;
-  onClose: () => void;
-}
-
-interface InspectorBodyProps {
+export interface InspectorBodyProps {
   entry: LibraryEntry;
-  onExpand: () => void;
-  onClose: () => void;
+  onBackToSources: () => void;
+  onCollapsePane: () => void;
 }
 
-function InspectorBody({ entry, onExpand, onClose }: InspectorBodyProps) {
-  const statusCopy = LIBRARY_ASSISTANT_STATUS_COPY[entry.assistantStatus];
-  const dotClass = getStatusIndicatorClass(entry.assistantStatus);
-  const content = entry.content.trim();
-
-  return (
-    <div className="flex h-full flex-col border-s border-border bg-canvas">
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3.5">
-        <span className="text-xs font-semibold tracking-wide text-muted-foreground select-none">
-          Inspector
-        </span>
-        <div className="flex items-center gap-0.5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Expand reading view"
-            title="Expand reading view"
-            onClick={onExpand}
-            className="size-7 rounded-[6px] text-muted-foreground transition-colors duration-120 ease-out hover:text-foreground"
-          >
-            <Maximize2Icon className="size-3.5" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close inspector"
-            onClick={onClose}
-            className="size-7 rounded-[6px] text-muted-foreground transition-colors duration-120 ease-out hover:text-foreground"
-          >
-            <XIcon className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <Badge variant="outline" className="bg-canvas-soft text-[11px] font-medium">
-              {LIBRARY_CATEGORY_LABELS[entry.category]}
-            </Badge>
-            <span className="text-[11px] text-ink-faint tabular-nums">{entry.updatedAt}</span>
-          </div>
-          <h2 className="text-base font-semibold tracking-tight text-foreground">{entry.title}</h2>
-          {entry.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {entry.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
-                >
-                  #{tag}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <Separator />
-
-        <div className="flex items-start gap-2 rounded-lg border border-border bg-canvas-soft p-3">
-          <SparklesIcon
-            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <div className="flex items-center gap-1.5">
-              <span className={cn("size-2 shrink-0 rounded-full", dotClass)} aria-hidden="true" />
-              <span className="text-xs font-semibold text-foreground">{statusCopy.label}</span>
-            </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              {statusCopy.description}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-col gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Notes</span>
-          <div className="min-h-40 flex-1 rounded-[6px] border border-border bg-canvas-soft p-3 text-xs leading-relaxed text-foreground">
-            {content ? (
-              <p className="whitespace-pre-wrap">{content}</p>
-            ) : (
-              <p className="text-muted-foreground">No content available.</p>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-interface ReadingSheetProps {
-  entry: LibraryEntry;
-  onCollapse: () => void;
-  onClose: () => void;
-}
-
-function LibraryReadingSheet({ entry, onCollapse, onClose }: ReadingSheetProps) {
-  const reduceMotion = useReducedMotion();
-  const statusCopy = LIBRARY_ASSISTANT_STATUS_COPY[entry.assistantStatus];
-  const dotClass = getStatusIndicatorClass(entry.assistantStatus);
-  const content = entry.content.trim();
-
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "Escape") {
-        onCollapse();
-      }
-    },
-    [onCollapse],
-  );
-
-  return (
-    <motion.div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Reading view: ${entry.title}`}
-      onKeyDown={handleKeyDown}
-      initial={reduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={reduceMotion ? INSTANT_TRANSITION : DESKTOP_VIEW_TRANSITION}
-      className="fixed inset-0 z-40 flex flex-col bg-canvas-soft"
-    >
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-canvas px-5">
-        <div className="flex items-center gap-2.5">
-          <Badge variant="outline" className="bg-canvas-soft text-[11px] font-medium">
-            {LIBRARY_CATEGORY_LABELS[entry.category]}
-          </Badge>
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className={cn("size-2 rounded-full", dotClass)} aria-hidden="true" />
-            <span>{statusCopy.label}</span>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Collapse reading view"
-            title="Back to library grid (Esc)"
-            onClick={onCollapse}
-            className="size-8 rounded-[6px] text-muted-foreground hover:text-foreground"
-          >
-            <Minimize2Icon className="size-4" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Close document"
-            onClick={onClose}
-            className="size-8 rounded-[6px] text-muted-foreground hover:text-foreground"
-          >
-            <XIcon className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-6 py-10 lg:px-10 lg:py-14">
-        <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-5 rounded-xl border border-border bg-card p-8 shadow-sm lg:p-10">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{entry.title}</h1>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-faint">
-              <span className="tabular-nums">Updated {entry.updatedAt}</span>
-              {entry.tags.map((tag) => (
-                <span key={tag} className="rounded-sm bg-muted px-1.5 py-0.5 text-muted-foreground">
-                  #{tag}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="min-h-[52vh] text-[15px] leading-7 text-foreground">
-            {content ? (
-              <p className="whitespace-pre-wrap">{content}</p>
-            ) : (
-              <p className="text-muted-foreground">No content available.</p>
-            )}
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-interface InspectorSessionProps {
-  entry: LibraryEntry;
-  onClose: () => void;
-}
-
-function InspectorSession({ entry, onClose }: InspectorSessionProps) {
-  const reduceMotion = useReducedMotion();
+export function LibraryInspectorPane({
+  entry,
+  onBackToSources,
+  onCollapsePane,
+}: InspectorBodyProps) {
   const [expanded, setExpanded] = useState(false);
-
-  const layoutTransition = reduceMotion ? INSTANT_TRANSITION : DESKTOP_SIDEBAR_SPRING;
+  const statusCopy = LIBRARY_ASSISTANT_STATUS_COPY[entry.assistantStatus];
+  const dotClass = getStatusIndicatorClass(entry.assistantStatus);
+  const content = entry.content.trim();
 
   const handleExpand = useCallback(() => {
     setExpanded(true);
   }, []);
 
-  const handleCollapse = useCallback(() => {
-    setExpanded(false);
-  }, []);
-
   const handleCloseAll = useCallback(() => {
     setExpanded(false);
-    onClose();
-  }, [onClose]);
+    onBackToSources();
+  }, [onBackToSources]);
 
   return (
     <>
-      <motion.aside
-        aria-label="Document inspector"
-        initial={reduceMotion ? false : { width: 0 }}
-        animate={{ width: INSPECTOR_WIDTH }}
-        transition={layoutTransition}
-        className="hidden h-full shrink-0 overflow-hidden will-change-[width] lg:block"
-      >
-        <motion.div
-          style={{ width: INSPECTOR_WIDTH }}
-          initial={reduceMotion ? false : { opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={layoutTransition}
-          className="h-full shrink-0 will-change-transform"
-        >
-          <InspectorBody entry={entry} onExpand={handleExpand} onClose={handleCloseAll} />
-        </motion.div>
-      </motion.aside>
-
-      {!expanded && (
-        <div className="fixed inset-0 z-30 flex justify-end lg:hidden">
-          <button
+      <div className="flex h-full w-full min-w-0 flex-col bg-canvas">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4">
+          <Button
             type="button"
-            aria-label="Close inspector backdrop"
-            onClick={handleCloseAll}
-            className="flex-1 bg-foreground/15 backdrop-blur-[1px]"
-          />
-          <motion.aside
-            aria-label="Document inspector"
-            initial={reduceMotion ? false : { x: INSPECTOR_WIDTH }}
-            animate={{ x: 0 }}
-            transition={layoutTransition}
-            style={{ width: INSPECTOR_WIDTH }}
-            className="h-full max-w-[90vw] shadow-lg"
+            variant="ghost"
+            size="sm"
+            onClick={onBackToSources}
+            className="relative h-8 gap-2 rounded-none px-2 text-xs font-medium text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
           >
-            <InspectorBody entry={entry} onExpand={handleExpand} onClose={handleCloseAll} />
-          </motion.aside>
-        </div>
-      )}
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+            <span>Sources</span>
+          </Button>
 
-      {expanded && (
-        <LibraryReadingSheet entry={entry} onCollapse={handleCollapse} onClose={handleCloseAll} />
-      )}
+          <div className="flex items-center gap-2">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Expand reading view"
+                    onClick={handleExpand}
+                    className="relative size-8 rounded-none text-muted-foreground transition-colors duration-120 ease-out after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
+                  />
+                }
+              >
+                <Maximize2Icon className="size-3.5" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Expand Reading View</TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Collapse panel"
+                    onClick={onCollapsePane}
+                    className="relative size-8 rounded-none text-muted-foreground transition-colors duration-120 ease-out after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
+                  />
+                }
+              >
+                <PanelRightCloseIcon className="size-4" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Collapse Panel</TooltipContent>
+            </Tooltip>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <Badge
+                variant="outline"
+                className="rounded-none border-border bg-canvas-soft text-[11px] font-medium tracking-[0.06em] uppercase"
+              >
+                {LIBRARY_CATEGORY_LABELS[entry.category]}
+              </Badge>
+              <span className="text-[11px] text-ink-faint tabular-nums">{entry.updatedAt}</span>
+            </div>
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              {entry.title}
+            </h2>
+            {entry.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {entry.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-none border border-border bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Separator className="bg-border/60" />
+
+          <div className="flex items-start gap-2 rounded-none border border-border/60 bg-canvas-soft p-4">
+            <SparklesIcon
+              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn("size-1.5 shrink-0 rounded-full", dotClass)}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-semibold text-foreground">{statusCopy.label}</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                {statusCopy.description}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-1 flex-col gap-2">
+            <span className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+              Notes
+            </span>
+            <div className="min-h-40 flex-1 rounded-none border border-border/60 bg-canvas-soft p-4 text-[13px] leading-relaxed text-foreground">
+              {content ? (
+                <p className="whitespace-pre-wrap">{content}</p>
+              ) : (
+                <p className="text-muted-foreground">No content available.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <LibraryReadingSheet
+        open={expanded}
+        entry={entry}
+        onOpenChange={setExpanded}
+        onCloseAll={handleCloseAll}
+      />
     </>
   );
 }
 
-export function LibraryInspector({ entry, onClose }: LibraryInspectorProps) {
-  if (!entry) return null;
-  return <InspectorSession key={entry.id} entry={entry} onClose={onClose} />;
+function formatReadingMeta(words: number): string | null {
+  if (words <= 0) return null;
+  const wordPart = `${words.toLocaleString()} ${words === 1 ? "word" : "words"}`;
+  if (words < 250) return wordPart;
+  const minutes = Math.max(1, Math.ceil(words / 220));
+  return `${wordPart} · ${minutes} min read`;
+}
+
+export interface ReadingSheetProps {
+  open: boolean;
+  entry: LibraryEntry;
+  entryIndex?: number;
+  onOpenChange: (open: boolean) => void;
+  onCloseAll: () => void;
+}
+
+const COMPACT_SHEET_CLASS =
+  "flex max-h-[82dvh] w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-none border border-foreground/12 bg-card p-6 shadow-none ring-0 sm:max-w-2xl lg:p-7";
+
+const EXPANDED_SHEET_CLASS =
+  "fixed! inset-x-0! top-(--titlebar-height)! bottom-0! start-0! flex h-[calc(100dvh-var(--titlebar-height))] max-h-none! w-screen max-w-none! translate-x-0! translate-y-0! flex-col gap-0 overflow-hidden rounded-none border-0 border-t border-foreground/12 bg-card p-0 shadow-none ring-0 sm:max-w-none!";
+
+const HEADER_ICON_BTN_CLASS =
+  "relative inline-flex size-8 shrink-0 items-center justify-center rounded-none text-muted-foreground transition-colors duration-120 after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none";
+
+export function LibraryReadingSheet({
+  open,
+  entry,
+  entryIndex,
+  onOpenChange,
+  onCloseAll,
+}: ReadingSheetProps) {
+  const [expanded, setExpanded] = useState(false);
+  const content = entry.content.trim();
+  const categoryLabel = LIBRARY_CATEGORY_LABELS[entry.category];
+  const eyebrow =
+    entryIndex !== undefined
+      ? `${String(entryIndex + 1).padStart(2, "0")} / ${categoryLabel}`
+      : categoryLabel;
+  const readingMeta = formatReadingMeta(countWords(content));
+
+  const handleToggleExpand = useCallback(() => {
+    setExpanded((prev) => !prev);
+  }, []);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className={expanded ? EXPANDED_SHEET_CLASS : COMPACT_SHEET_CLASS}
+      >
+        <DialogDescription className="sr-only">
+          Reading view for {entry.title}. Press Escape to close.
+        </DialogDescription>
+
+        <div
+          className={
+            expanded
+              ? "mx-auto flex min-h-0 w-full max-w-[68ch] flex-1 flex-col px-6 py-6 lg:px-8 lg:py-8"
+              : "flex min-h-0 flex-1 flex-col"
+          }
+        >
+          <div className="flex items-start justify-between gap-4 pb-5">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-[10px] font-medium tracking-[0.08em] text-foreground uppercase tabular-nums select-none">
+                {eyebrow}
+              </span>
+              <DialogTitle
+                className={cn(
+                  "leading-tight font-normal tracking-tight text-foreground",
+                  expanded ? "text-[26px]" : "text-[22px]",
+                )}
+              >
+                {entry.title}
+              </DialogTitle>
+            </div>
+
+            <div className="-me-1 -mt-1 flex shrink-0 items-center gap-1">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      onClick={handleToggleExpand}
+                      aria-label={expanded ? "Collapse reader" : "Expand reader"}
+                      aria-pressed={expanded}
+                      className={HEADER_ICON_BTN_CLASS}
+                    />
+                  }
+                >
+                  {expanded ? (
+                    <Minimize2Icon className="size-4" strokeWidth={1.6} aria-hidden="true" />
+                  ) : (
+                    <Maximize2Icon className="size-4" strokeWidth={1.6} aria-hidden="true" />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  {expanded ? "Compact modal" : "Expand reader"}
+                </TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      onClick={onCloseAll}
+                      aria-label="Close document"
+                      className={HEADER_ICON_BTN_CLASS}
+                    />
+                  }
+                >
+                  <XIcon className="size-4" strokeWidth={1.6} aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Close</TooltipContent>
+              </Tooltip>
+            </div>
+          </div>
+
+          <Separator className="bg-foreground/12" />
+
+          <div className={cn("min-h-0 flex-1 overflow-y-auto", expanded ? "py-6" : "py-5")}>
+            <div
+              className={cn(
+                "text-foreground/85",
+                expanded ? "text-[15px] leading-[1.8]" : "text-[14px] leading-7",
+              )}
+            >
+              {content ? (
+                <p className="whitespace-pre-wrap">{content}</p>
+              ) : (
+                <p className="text-muted-foreground">No content available.</p>
+              )}
+            </div>
+
+            {entry.tags.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-1.5">
+                {entry.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-none border border-foreground/10 bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Separator className="bg-foreground/12" />
+
+          <div className="flex items-center justify-between gap-4 pt-4">
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-normal tracking-[0.06em] text-muted-foreground uppercase tabular-nums">
+              <span>Updated {entry.updatedAt}</span>
+              {readingMeta && (
+                <>
+                  <span aria-hidden="true" className="text-foreground/25">
+                    ·
+                  </span>
+                  <span>{readingMeta}</span>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onCloseAll}
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-none px-1 text-[11px] font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors duration-120 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+            >
+              <span className="text-foreground/35">[</span>
+              <span>Close</span>
+              <span className="text-foreground/35">]</span>
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

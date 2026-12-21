@@ -6,7 +6,6 @@ import { SetupStepper } from "@/components/setup/SetupStepper";
 import { StepAiEngine } from "@/components/setup/StepAiEngine";
 import { StepAssistant } from "@/components/setup/StepAssistant";
 import { StepReady } from "@/components/setup/StepReady";
-import { StepSmartSearch } from "@/components/setup/StepSmartSearch";
 import { StepWelcome } from "@/components/setup/StepWelcome";
 import { getDefaultCloudModel } from "@/constants/models";
 import { useSettings } from "@/contexts/settings-context";
@@ -32,7 +31,6 @@ const OllamaPullEventSchema = v.object({
 interface StepAccessParams {
   target: number;
   isOllamaOk: boolean;
-  embedInstalled: boolean;
   localInstalled: boolean;
   chatMode: "local" | "byok";
   byokApiKey: string;
@@ -41,9 +39,8 @@ interface StepAccessParams {
 function checkStepAccess(p: StepAccessParams): boolean {
   if (p.target <= 1) return true;
   if (p.target === 2) return p.isOllamaOk;
-  if (p.target === 3) return p.isOllamaOk && p.embedInstalled;
-  if (p.target === 4) {
-    if (!p.isOllamaOk || !p.embedInstalled) return false;
+  if (p.target === 3) {
+    if (!p.isOllamaOk) return false;
     return p.chatMode === "local" ? p.localInstalled : p.byokApiKey.trim().length > 0;
   }
   return false;
@@ -130,13 +127,7 @@ export function AppSetupPage() {
   const navigate = useNavigate();
   const { aiSettings, saveAiAsync } = useSettings();
   const ollamaBaseUrl = aiSettings.ollama.baseUrl;
-  const embedModel = aiSettings.ollama.embedModel || DEFAULT_AI_SETTINGS.ollama.embedModel;
   const [step, setStep] = React.useState<number>(0);
-
-  const [embedDownloaded, setEmbedDownloaded] = React.useState(false);
-  const [pullingEmbed, setPullingEmbed] = React.useState(false);
-  const [embedProgress, setEmbedProgress] = React.useState(0);
-  const [embedStatusText, setEmbedStatusText] = React.useState("");
 
   const [chatMode, setChatMode] = React.useState<"local" | "byok">("local");
   const [selectedLocalModel, setSelectedLocalModel] = React.useState("gemma4:e4b");
@@ -154,7 +145,7 @@ export function AppSetupPage() {
     refetch: checkOllama,
   } = useQuery({
     queryKey: queryKeys.ollama.status(ollamaBaseUrl),
-    queryFn: ({ signal }) => checkOllamaStatus(ollamaBaseUrl, embedModel, signal),
+    queryFn: ({ signal }) => checkOllamaStatus(ollamaBaseUrl, signal),
     staleTime: 5000,
     refetchInterval: (query) => {
       return query.state.status === "error" || !query.state.data ? 2000 : false;
@@ -163,22 +154,20 @@ export function AppSetupPage() {
   });
 
   const isOllamaOk = !checkingOllama && !ollamaOffline && Boolean(ollamaData);
-  const embedInstalled = embedDownloaded || Boolean(ollamaData?.hasEmbed);
   const localInstalled = localDownloaded || Boolean(ollamaData?.hasChat);
 
   const canAccessStep = React.useCallback(
     (target: number): boolean => {
-      if (pullingEmbed || pullingLocal) return false;
+      if (pullingLocal) return false;
       return checkStepAccess({
         target,
         isOllamaOk,
-        embedInstalled,
         localInstalled,
         chatMode,
         byokApiKey,
       });
     },
-    [isOllamaOk, embedInstalled, localInstalled, chatMode, byokApiKey, pullingEmbed, pullingLocal],
+    [isOllamaOk, localInstalled, chatMode, byokApiKey, pullingLocal],
   );
 
   const handleLaunchOllama = React.useCallback(async () => {
@@ -218,14 +207,6 @@ export function AppSetupPage() {
     [ollamaBaseUrl],
   );
 
-  const startPullEmbed = React.useCallback(() => {
-    setPullingEmbed(true);
-    void executePull(embedModel, setEmbedProgress, setEmbedStatusText, () => {
-      setPullingEmbed(false);
-      setEmbedDownloaded(true);
-    });
-  }, [embedModel, executePull]);
-
   const startPullLocal = React.useCallback(() => {
     setPullingLocal(true);
     void executePull(selectedLocalModel, setLocalProgress, setLocalStatusText, () => {
@@ -245,10 +226,6 @@ export function AppSetupPage() {
       const nextConfig: AiEngineConfig = {
         ...aiSettings,
         activeMode: chatMode === "local" ? "local" : "cloud",
-        ollama: {
-          ...aiSettings.ollama,
-          embedModel,
-        },
         local:
           chatMode === "local"
             ? {
@@ -273,11 +250,11 @@ export function AppSetupPage() {
     } catch {
       // ignore storage errors
     }
-    void navigate("/workspace", { replace: true });
+    void navigate("/home", { replace: true });
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background text-foreground transition-colors duration-200 select-none">
+    <div className="flex min-h-dvh w-full flex-col bg-background text-foreground transition-colors duration-200 select-none">
       <SetupStepper step={step} onSelectStep={setStep} canAccessStep={canAccessStep} />
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-10">
@@ -298,22 +275,6 @@ export function AppSetupPage() {
           )}
 
           {step === 2 && (
-            <StepSmartSearch
-              embedInstalled={embedInstalled}
-              pullState={{
-                pulling: pullingEmbed,
-                progress: embedProgress,
-                statusText: embedStatusText,
-              }}
-              onStartPullEmbed={startPullEmbed}
-              navigation={{
-                onBack: () => setStep(1),
-                onNext: () => setStep(3),
-              }}
-            />
-          )}
-
-          {step === 3 && (
             <StepAssistant
               mode={{ chatMode, setChatMode }}
               local={{
@@ -332,13 +293,13 @@ export function AppSetupPage() {
                 setApiKey: setByokApiKey,
               }}
               navigation={{
-                onBack: () => setStep(2),
-                onNext: () => setStep(4),
+                onBack: () => setStep(1),
+                onNext: () => setStep(3),
               }}
             />
           )}
 
-          {step === 4 && (
+          {step === 3 && (
             <StepReady
               config={{
                 chatMode,
@@ -347,7 +308,7 @@ export function AppSetupPage() {
                 byokApiKey,
               }}
               navigation={{
-                onBack: () => setStep(3),
+                onBack: () => setStep(2),
                 onComplete: handleFinishSetup,
               }}
             />

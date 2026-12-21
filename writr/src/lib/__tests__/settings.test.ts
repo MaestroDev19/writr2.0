@@ -92,9 +92,8 @@ describe("settings persistence", () => {
     expect(setupMirror?.chat_model).toBe("qwen3.5:4b");
   });
 
-  it("saves and restores mode-to-mode switches while preserving both configs and local embed_model", async () => {
+  it("saves and restores mode-to-mode switches while preserving both configs", async () => {
     await settingsStore.set("setup_config", {
-      embed_model: "nomic-embed-text",
       chat_mode: "local",
       chat_model: "gemma4:e4b",
     });
@@ -120,7 +119,6 @@ describe("settings persistence", () => {
     expect(restored.local.model).toBe("granite4.1:3b");
     expect(setupMirror?.chat_mode).toBe("byok");
     expect(setupMirror?.chat_model).toBe("openai:gpt-4o");
-    expect(setupMirror?.embed_model).toBe("nomic-embed-text");
   });
 
   it("validates, saves, and restores export folder path", async () => {
@@ -148,5 +146,25 @@ describe("provider key isolation", () => {
     expect(await getProviderKeyStatus("claude")).toEqual({ hasApiKey: true, keyHint: "1111" });
     expect(await getProviderKeyStatus("openai")).toEqual({ hasApiKey: true, keyHint: "2222" });
     expect(await getProviderKeyStatus("gemini")).toEqual({ hasApiKey: false });
+  });
+});
+
+describe("assistant enabled toggle", () => {
+  it("defaults missing enabled flag to true and persists false", async () => {
+    const legacyRecord = {
+      activeMode: DEFAULT_AI_SETTINGS.activeMode,
+      ollama: DEFAULT_AI_SETTINGS.ollama,
+      local: DEFAULT_AI_SETTINGS.local,
+      cloud: DEFAULT_AI_SETTINGS.cloud,
+    };
+    await settingsStore.set("ai_settings", legacyRecord);
+    const hydrated = await getAiSettings();
+    expect(hydrated.enabled).toBe(true);
+
+    const disabledConfig: AiEngineConfig = { ...DEFAULT_AI_SETTINGS, enabled: false };
+    expect(areAiSettingsEqual(DEFAULT_AI_SETTINGS, disabledConfig)).toBe(false);
+    await saveAiSettings(disabledConfig);
+    const reloaded = await getAiSettings();
+    expect(reloaded.enabled).toBe(false);
   });
 });

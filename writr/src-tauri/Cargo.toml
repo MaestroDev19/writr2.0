@@ -40,10 +40,6 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 tokio = { version = "1", features = ["net", "time"] }
 url = "2"
 
-[dev-dependencies]
-sqlite-vec = "0.1"
-
-
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [lints.rust]
 # unsafe is denied. A needed exception uses #[allow(unsafe_code)] plus a // SAFETY: comment.
@@ -73,6 +69,7 @@ strip = true
 opt-level = 3
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-decorum = "1.1.1"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-positioner = "2"
 tauri-plugin-single-instance = "2"

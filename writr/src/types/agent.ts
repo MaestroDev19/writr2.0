@@ -1,4 +1,3 @@
-import type { Embeddings } from "@langchain/core/embeddings";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 
 export type AiMode = "local" | "cloud";
@@ -10,8 +9,6 @@ export type ContextTier = 4096 | 8192 | 16384;
 export interface OllamaRuntimeConfig {
   baseUrl: string;
   autoStart: boolean;
-  embedModel: string;
-  embedKeepAlive: string;
 }
 
 export interface LocalAiConfig {
@@ -35,6 +32,7 @@ export interface CloudAiConfig {
 export type ActiveAiConfig = LocalAiConfig | CloudAiConfig;
 
 export interface AiEngineConfig {
+  enabled?: boolean;
   activeMode: AiMode;
   ollama: OllamaRuntimeConfig;
   local: LocalAiConfig;
@@ -69,10 +67,4 @@ export interface BuiltModel {
   model: BaseChatModel;
   provider: "ollama" | CloudProvider;
   modelName: string;
-}
-
-export interface BuiltEmbeddingModel {
-  embeddings: Embeddings;
-  modelName: string;
-  dimensions: number;
 }

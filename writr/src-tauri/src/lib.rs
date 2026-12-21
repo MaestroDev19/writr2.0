@@ -1,5 +1,8 @@
 pub mod db;
+pub mod notes;
+pub mod retrieval;
 mod web_fetch;
+mod window_chrome;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -10,6 +13,9 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let run_result = tauri::Builder::default()
+        .manage(db::DbSessionManager::new())
+        .manage(retrieval::CoalescingReindexer::default())
+        .plugin(tauri_plugin_decorum::init())
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_websocket::init())
         .plugin(tauri_plugin_upload::init())
@@ -49,7 +55,8 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, web_fetch::fetch_web_html])
+        .setup(|app| window_chrome::configure_main_window(app).map_err(Into::into))
+        .invoke_handler(tauri::generate_handler![greet, web_fetch::fetch_web_html, retrieval::command::reindex_document])
         .run(tauri::generate_context!());
     if let Err(err) = run_result {
         eprintln!("error while running tauri application: {err}");

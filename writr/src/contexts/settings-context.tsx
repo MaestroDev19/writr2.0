@@ -75,12 +75,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   });
 
   const aiSettings = aiQuery.data ?? DEFAULT_AI_SETTINGS;
-  const isLocalMode = aiSettings.activeMode === "local";
+  const isAssistantEnabled = aiSettings.enabled !== false;
+  const isLocalMode = isAssistantEnabled && aiSettings.activeMode === "local";
 
   const ollamaQuery = useQuery({
     queryKey: queryKeys.ollama.status(aiSettings.ollama.baseUrl),
-    queryFn: ({ signal }) =>
-      checkOllamaStatus(aiSettings.ollama.baseUrl, aiSettings.ollama.embedModel, signal),
+    queryFn: ({ signal }) => checkOllamaStatus(aiSettings.ollama.baseUrl, signal),
     enabled: isLocalMode,
     staleTime: OLLAMA_STATUS_STALE_MS,
     refetchInterval: OLLAMA_STATUS_POLL_MS,

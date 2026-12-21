@@ -1,13 +1,15 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { MotionConfig } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { createHashRouter, Outlet, RouterProvider, redirect } from "react-router-dom";
+
 import { SettingsProvider } from "@/contexts/settings-context";
 import { refreshAuthSession } from "@/lib/http";
+import { commit, getManuscriptSnapshot } from "@/lib/manuscript-store";
 import { queryClient, queryKeys } from "@/lib/query-client";
 import {
+  currentWorkspaceStore,
   getCachedUserProfile,
   getStoredAccessToken,
   isSetupCompleted,
@@ -15,14 +17,14 @@ import {
 } from "@/lib/store";
 
 import { Toaster } from "./components/ui/toast";
+import { TooltipProvider } from "./components/ui/tooltip";
 import AuthLayout from "./layouts/authLayout";
 import DashboardLayout from "./layouts/dashboardLayout";
 import ForgotPassword from "./pages/auth/forgot-password";
 import Login from "./pages/auth/login";
 import Signup from "./pages/auth/signup";
+import HomePage from "./pages/home";
 import LibraryPage from "./pages/library";
-import { PlanPage } from "./pages/plan";
-import ResearchPage from "./pages/research";
 import SettingsPage from "./pages/settings";
 import { AppSetupPage } from "./pages/setup";
 import WorkspacePage from "./pages/workspace";
@@ -42,12 +44,24 @@ async function hasValidSession(): Promise<boolean> {
 async function rootLoader() {
   if (!(await hasValidSession())) return redirect("/login");
   const setupFinished = await isSetupCompleted();
-  return redirect(setupFinished ? "/workspace/write" : "/setup");
+  return redirect(setupFinished ? "/home" : "/setup");
+}
+async function hydrateWorkspaceSelection(): Promise<void> {
+  const snapshot = getManuscriptSnapshot();
+  const saved = await currentWorkspaceStore.get();
+  commit({
+    ...snapshot,
+    activeBookId: saved.currentBookId,
+    activePageId: saved.currentPageId,
+  });
 }
 
 async function requireAuthLoader() {
   if (!(await hasValidSession())) return redirect("/login");
-  const cachedProfile = await getCachedUserProfile();
+  const [cachedProfile, _] = await Promise.all([
+    getCachedUserProfile(),
+    hydrateWorkspaceSelection(),
+  ]);
   if (cachedProfile) {
     queryClient.setQueryData(queryKeys.auth.user(), cachedProfile);
   }
@@ -57,14 +71,14 @@ async function requireAuthLoader() {
 async function redirectIfAuthLoader() {
   if (await hasValidSession()) {
     const setupFinished = await isSetupCompleted();
-    return redirect(setupFinished ? "/workspace/write" : "/setup");
+    return redirect(setupFinished ? "/home" : "/setup");
   }
   return null;
 }
 
 function BootFallback() {
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-background select-none">
+    <div className="flex h-dvh w-full items-center justify-center bg-background select-none">
       <div className="flex flex-col items-center gap-3">
         <div className="flex size-9 items-center justify-center rounded-md bg-foreground text-xs font-bold text-background animate-pulse">
           W
@@ -94,6 +108,11 @@ const router = createHashRouter([
         Component: AppSetupPage,
       },
       {
+        path: "home",
+        loader: requireAuthLoader,
+        Component: HomePage,
+      },
+      {
         path: "workspace",
         loader: requireAuthLoader,
         Component: DashboardLayout,
@@ -111,16 +130,8 @@ const router = createHashRouter([
             Component: WritePage,
           },
           {
-            path: "research",
-            Component: ResearchPage,
-          },
-          {
             path: "library",
             Component: LibraryPage,
-          },
-          {
-            path: "plan",
-            Component: PlanPage,
           },
           {
             path: "settings",
@@ -177,12 +188,11 @@ ReactDOM.createRoot(rootElement).render(
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <SettingsProvider>
-          <RouterProvider router={router} />
-          <Toaster />
+          <TooltipProvider delay={350}>
+            <RouterProvider router={router} />
+            <Toaster />
+          </TooltipProvider>
         </SettingsProvider>
-        {import.meta.env.DEV && (
-          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
-        )}
       </QueryClientProvider>
     </MotionConfig>
   </React.StrictMode>,
