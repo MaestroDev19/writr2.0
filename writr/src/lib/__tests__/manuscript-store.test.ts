@@ -12,9 +12,11 @@ import {
   renameChapter,
   reorderChapters,
   resetManuscriptForTests,
+  saveChapterContent,
   setActiveBook,
   toggleChapterSummarized,
 } from "@/lib/manuscript-store";
+import { createDocumentReindexer, type ReindexRequest } from "@/lib/reindex";
 import type { Page } from "@/types";
 
 function pageStub(id: string, updatedAt: string, summary = ""): Page {
@@ -132,5 +134,70 @@ describe("manuscript-store chapter mutations", () => {
     expect(remaining.map((page) => ({ id: page.id, pos: page.position }))).toEqual([
       { id: second.id, pos: 0 },
     ]);
+  });
+});
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function createSpyReindexer(delayMs: number) {
+  const calls: ReindexRequest[] = [];
+  const reindexer = createDocumentReindexer(
+    async (request) => {
+      calls.push(request);
+      return { status: "replaced", version: 1 };
+    },
+    (error) => {
+      throw error;
+    },
+    delayMs,
+  );
+  return { calls, reindexer };
+}
+
+describe("saveChapterContent + documentReindexer wiring", () => {
+  beforeEach(() => {
+    resetManuscriptForTests();
+  });
+
+  it("property: updates store immediately and collapses rapid saves into one debounced reindex", async () => {
+    addBook("Ravel");
+    const chapter = addChapter("Ch 1", "Initial");
+    const other = addChapter("Ch 2", "Untouched");
+    const { calls, reindexer } = createSpyReindexer(25);
+
+    for (const draft of ["First edit", "Second edit", "Final chapter text"]) {
+      const saved = saveChapterContent(chapter.id, draft, reindexer);
+      expect(saved?.content).toBe(draft);
+      expect(getManuscriptSnapshot().pages.find((p) => p.id === chapter.id)?.content).toBe(draft);
+    }
+
+    expect(calls).toHaveLength(0);
+    await wait(70);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.sourceId).toBe(chapter.id);
+    expect(calls[0]?.chunks[0]?.content).toBe("Final chapter text");
+    expect(getManuscriptSnapshot().pages.find((p) => p.id === other.id)?.content).toBe("Untouched");
+  });
+
+  it("property: no-op save, unknown page id, and delete never fire stale reindex", async () => {
+    addBook("Ravel");
+    const chapter = addChapter("Ch 1", "Same text");
+    const { calls, reindexer } = createSpyReindexer(25);
+
+    expect(saveChapterContent("missing-page", "Anything", reindexer)).toBeNull();
+    expect(saveChapterContent(chapter.id, "Same text", reindexer)?.updatedAt).toBe(
+      chapter.updatedAt,
+    );
+
+    saveChapterContent(chapter.id, "Edited before delete", reindexer);
+    deleteChapter(chapter.id, reindexer);
+
+    await wait(70);
+    expect(calls).toHaveLength(0);
   });
 });

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/empty";
 import { recordWorkspacePath } from "@/lib/history-store";
 import { buildWriteChapterPath } from "@/lib/home-overview";
-import { addChapter, findPage, useManuscript } from "@/lib/manuscript-store";
+import { addChapter, findPage, saveChapterContent, useManuscript } from "@/lib/manuscript-store";
 
 export default function WritePage() {
   const navigate = useNavigate();
@@ -37,6 +37,14 @@ export default function WritePage() {
     recordWorkspacePath(path);
     void navigate(path);
   }, [navigate]);
+
+  const handleContentChange = useCallback(
+    (content: string) => {
+      if (!page) return;
+      saveChapterContent(page, content);
+    },
+    [page],
+  );
 
   if (!book || !page) {
     return (
@@ -103,5 +111,5 @@ export default function WritePage() {
     content: stored?.content ?? "",
   };
 
-  return <EditorCanvas key={docKey} doc={doc} />;
+  return <EditorCanvas key={docKey} doc={doc} onContentChange={handleContentChange} />;
 }

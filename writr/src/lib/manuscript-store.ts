@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import * as v from "valibot";
 
+import { type DocumentReindexer, documentReindexer } from "@/lib/reindex";
 import { nowIso } from "@/lib/utils";
 import {
   type Book,
@@ -22,6 +23,8 @@ const RECENT_LIMIT = 5;
 const WORD_PATTERN = /\S+/g;
 const CRAFT_DOC_TYPES: ReadonlySet<StoryDocType> = new Set(["style_guide", "theme"]);
 const ChapterTitleSchema = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120));
+const ChapterIdSchema = v.pipe(v.string(), v.trim(), v.minLength(1));
+const ChapterContentSchema = v.string();
 
 export interface ManuscriptSnapshot {
   readonly books: readonly Book[];
@@ -194,9 +197,31 @@ export function renameChapter(pageId: string, rawTitle: string): void {
   if (changed) commit({ ...snapshot, pages });
 }
 
-export function deleteChapter(pageId: string): void {
+export function saveChapterContent(
+  rawPageId: string,
+  rawContent: string,
+  reindexer: DocumentReindexer = documentReindexer,
+): Page | null {
+  const pageId = v.parse(ChapterIdSchema, rawPageId);
+  const content = v.parse(ChapterContentSchema, rawContent);
+  const existing = snapshot.pages.find((page) => page.id === pageId);
+  if (!existing) return null;
+  if (existing.content === content) return existing;
+
+  const updated: Page = { ...existing, content, updatedAt: nowIso() };
+  const pages = snapshot.pages.map((page) => (page.id === pageId ? updated : page));
+  commit({ ...snapshot, pages });
+  reindexer.schedule(updated);
+  return updated;
+}
+
+export function deleteChapter(
+  pageId: string,
+  reindexer: DocumentReindexer = documentReindexer,
+): void {
   const target = snapshot.pages.find((page) => page.id === pageId);
   if (!target) return;
+  reindexer.cancel(pageId);
   const remaining = snapshot.pages.filter((page) => page.id !== pageId);
   const siblingIds = chaptersOf(remaining, target.bookId).map((page) => page.id);
   const rank = new Map(siblingIds.map((id, index) => [id, index]));

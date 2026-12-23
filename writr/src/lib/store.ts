@@ -1,9 +1,10 @@
-import { appDataDir, join } from "@tauri-apps/api/path";
-import { LazyStore } from "@tauri-apps/plugin-store";
-import { type Store, Stronghold } from "@tauri-apps/plugin-stronghold";
 import * as v from "valibot";
 
 import type { AuthSession, Book, Page } from "@/types";
+
+import { appDataDir, join } from "@tauri-apps/api/path";
+import { LazyStore } from "@tauri-apps/plugin-store";
+import { type Store, Stronghold } from "@tauri-apps/plugin-stronghold";
 
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const ActiveWorkspaceStateSchema = v.object({
@@ -193,6 +194,7 @@ const UserProfileSchema = v.object({
 export type StoredUserProfile = v.InferOutput<typeof UserProfileSchema>;
 
 const JwtUserPayloadSchema = v.object({
+  sub: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1))),
   email: v.optional(v.string()),
   name: v.optional(v.string()),
   user_metadata: v.optional(
@@ -224,35 +226,55 @@ export async function getCachedUserProfile(): Promise<StoredUserProfile | null> 
   return parsed.success ? parsed.output : null;
 }
 
+function decodeJwtUserPayload(token: string): v.InferOutput<typeof JwtUserPayloadSchema> | null {
+  try {
+    const segment = token.split(".")[1];
+    if (!segment) return null;
+    const raw: unknown = JSON.parse(decodeBase64Url(segment));
+    const parsed = v.safeParse(JwtUserPayloadSchema, raw);
+    return parsed.success ? parsed.output : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extracts the Supabase user UUID from the top-level JWT `sub` claim (`auth.uid()`).
+ * Never reads `user_metadata`, which is user-editable in Supabase.
+ */
+export function parseOwnerIdFromToken(token: string | null): string | null {
+  if (!token) return null;
+  return decodeJwtUserPayload(token)?.sub ?? null;
+}
+
+export async function getOwnerId(): Promise<string> {
+  const token = await getStoredAccessToken();
+  const ownerId = parseOwnerIdFromToken(token);
+  if (!ownerId) {
+    throw new Error("Signed-in Supabase user id (sub) is missing from access token");
+  }
+  return ownerId;
+}
+
 export async function getStoredUserProfile(): Promise<StoredUserProfile> {
   const cached = await getCachedUserProfile();
   if (cached) return cached;
 
   const token = await getStoredAccessToken();
-  if (token) {
-    try {
-      const segment = token.split(".")[1];
-      if (segment) {
-        const raw: unknown = JSON.parse(decodeBase64Url(segment));
-        const jwt = v.safeParse(JwtUserPayloadSchema, raw);
-        if (jwt.success && jwt.output.email) {
-          const email = jwt.output.email;
-          const name =
-            jwt.output.user_metadata?.full_name ||
-            jwt.output.user_metadata?.name ||
-            jwt.output.name ||
-            email.split("@")[0] ||
-            "Author";
-          return {
-            name,
-            email,
-            avatar: jwt.output.user_metadata?.avatar_url ?? "",
-          };
-        }
-      }
-    } catch {
-      // fallback below
-    }
+  const jwt = token ? decodeJwtUserPayload(token) : null;
+  if (jwt?.email) {
+    const email = jwt.email;
+    const name =
+      jwt.user_metadata?.full_name ||
+      jwt.user_metadata?.name ||
+      jwt.name ||
+      email.split("@")[0] ||
+      "Author";
+    return {
+      name,
+      email,
+      avatar: jwt.user_metadata?.avatar_url ?? "",
+    };
   }
 
   return { name: "Local Author", email: "local@writr.app", avatar: "" };
