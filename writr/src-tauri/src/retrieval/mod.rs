@@ -1,9 +1,11 @@
+pub mod chunker;
 pub mod chunks;
 pub mod coalesce;
 pub mod command;
 pub mod replace;
 pub mod structured_filter;
 
+pub use chunker::{ChunkerConfig, ChunkerError, DocumentInput, IngestedDocument, ingest_and_chunk};
 pub use coalesce::{CoalescingReindexer, ReindexKey, ReindexOutcome};
 pub use replace::{ChunkPayload, ReplaceReport, ReplaceRequest, replace_document_chunks};
 

@@ -1,8 +1,6 @@
-import { motion, useReducedMotion } from "motion/react";
 import { useCallback } from "react";
 
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
-import { DESKTOP_PILL_SPRING, INSTANT_TRANSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { LIBRARY_CATEGORY_LABELS, type LibraryEntry } from "@/types/library";
 
@@ -18,7 +16,6 @@ function formatEntryIndex(index: number): string {
 }
 
 export function LibraryCardItem({ entry, index, selected, onSelect }: LibraryItemProps) {
-  const reduceMotion = useReducedMotion();
   const categoryLabel = LIBRARY_CATEGORY_LABELS[entry.category];
   const indexLabel = formatEntryIndex(index);
 
@@ -27,12 +24,10 @@ export function LibraryCardItem({ entry, index, selected, onSelect }: LibraryIte
   }, [entry.id, onSelect]);
 
   return (
-    <motion.button
+    <button
       type="button"
       aria-pressed={selected}
       onClick={handleClick}
-      whileTap={reduceMotion ? undefined : { scale: 0.985 }}
-      transition={reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING}
       className={cn(
         "group flex w-full flex-col rounded-none border p-5 text-left transition-[border-color,background-color] duration-120 ease-out outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
         selected
@@ -58,12 +53,11 @@ export function LibraryCardItem({ entry, index, selected, onSelect }: LibraryIte
           Updated {entry.updatedAt}
         </span>
       </div>
-    </motion.button>
+    </button>
   );
 }
 
 export function LibraryListRow({ entry, index, selected, onSelect }: LibraryItemProps) {
-  const reduceMotion = useReducedMotion();
   const categoryLabel = LIBRARY_CATEGORY_LABELS[entry.category];
   const indexLabel = formatEntryIndex(index);
 
@@ -75,15 +69,7 @@ export function LibraryListRow({ entry, index, selected, onSelect }: LibraryItem
     <Item
       role="listitem"
       variant="outline"
-      render={
-        <motion.button
-          type="button"
-          aria-pressed={selected}
-          onClick={handleClick}
-          whileTap={reduceMotion ? undefined : { scale: 0.992 }}
-          transition={reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING}
-        />
-      }
+      render={<button type="button" aria-pressed={selected} onClick={handleClick} />}
       className={cn(
         "w-full flex-col items-stretch gap-2 rounded-none px-5 py-4 text-left transition-[border-color,background-color] duration-120 ease-out select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
         selected

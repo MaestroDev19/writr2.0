@@ -60,8 +60,7 @@ export function createRetrievalContextTool(deps: RetrievalContextDeps, toolConte
   );
 }
 
-async function tauriRetrieve(payload: unknown): Promise<unknown> {
-  const { invoke } = await import("@tauri-apps/api/core");
+function tauriRetrieve(payload: unknown): Promise<unknown> {
   return invoke("retrieve_context", { request: payload });
 }
 
@@ -73,10 +72,28 @@ const baseDeps = {
   invokeRetrieve: tauriRetrieve,
 };
 
-const stroyBibleTool = createRetrievalContextTool(
+export const storyBibleTool = createRetrievalContextTool(
   { ...baseDeps, searchArea: "story_doc" },
   {
     name: "get_story_bible",
     description: "Look up authoritative canon: characters, places, lore, and rules.",
   },
 );
+
+export const chaptersTool = createRetrievalContextTool(
+  { ...baseDeps, searchArea: "draft" },
+  {
+    name: "search_chapters",
+    description: "Search manuscript chapters and notes for plot events or past scenes.",
+  },
+);
+
+export const libraryTool = createRetrievalContextTool(
+  { ...baseDeps, searchArea: "library" },
+  {
+    name: "search_library",
+    description: "Search saved research articles, craft guides, and reference notes.",
+  },
+);
+
+export const retrievalTools = [storyBibleTool, chaptersTool, libraryTool];

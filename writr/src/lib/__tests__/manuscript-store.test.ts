@@ -180,7 +180,7 @@ describe("saveChapterContent + documentReindexer wiring", () => {
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.sourceId).toBe(chapter.id);
-    expect(calls[0]?.chunks[0]?.content).toBe("Final chapter text");
+    expect(calls[0]?.content).toBe("Final chapter text");
     expect(getManuscriptSnapshot().pages.find((p) => p.id === other.id)?.content).toBe("Untouched");
   });
 

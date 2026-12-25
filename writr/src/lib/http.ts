@@ -1,161 +1,153 @@
-import { fetch as tauriFetch } from "@tauri-apps/plugin-http"
-import {
-    getStoredAccessToken,
-    getStoredRefreshToken,
-    saveAuthSession,
-    clearAuthSession,
-} from "./store"
+import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import * as v from "valibot";
 
-export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+import type { RequestOptions } from "@/types";
+
+import {
+  clearAuthSession,
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  isTauri,
+  saveAuthSession,
+} from "./store";
+
+export type { RequestOptions };
+export { isTauri };
+
+const DEFAULT_API_BASE_URL = "https://writr2-0.vercel.app";
+const API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+
+const RefreshResponseSchema = v.object({
+  session: v.optional(
+    v.object({
+      access_token: v.optional(v.string()),
+      refresh_token: v.optional(v.string()),
+      expires_at: v.optional(v.number()),
+    }),
+  ),
+});
+
+const ErrorPayloadSchema = v.object({
+  error: v.optional(v.string()),
+  message: v.optional(v.string()),
+});
 
 export async function nativeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    if (isTauri) {
-        try {
-            return await tauriFetch(input, init)
-        } catch (tauriErr: unknown) {
-            const errStr = typeof tauriErr === "string" ? tauriErr : (tauriErr as Error)?.message || ""
-            if (errStr.toLowerCase().includes("not allowed on the configured scope")) {
-                // Seamless fallback to webview fetch if Tauri scope restricts
-                return await window.fetch(input, init)
-            }
-            throw tauriErr
-        }
+  if (!isTauri) {
+    return window.fetch(input, init);
+  }
+  try {
+    return await tauriFetch(input, init);
+  } catch (tauriErr: unknown) {
+    const errStr = tauriErr instanceof Error ? tauriErr.message : String(tauriErr);
+    if (errStr.toLowerCase().includes("not allowed on the configured scope")) {
+      return window.fetch(input, init);
     }
-    return await window.fetch(input, init)
+    throw tauriErr;
+  }
 }
 
-const DEFAULT_API_BASE_URL = "https://writr2-0.vercel.app"
-const API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "")
-
-import type { RequestOptions } from "@/types"
-export type { RequestOptions }
-
-let isRefreshing = false
-let refreshSubscribers: Array<(token: string) => void> = []
-
-function onRefreshed(token: string) {
-    refreshSubscribers.forEach((cb) => cb(token))
-    refreshSubscribers = []
-}
-
-/**
- * Perform token refresh with Hono / Supabase backend
- */
 export async function refreshAuthSession(): Promise<string | null> {
-    const refreshToken = await getStoredRefreshToken()
-    if (!refreshToken) return null
+  const refreshToken = await getStoredRefreshToken();
+  if (!refreshToken) return null;
 
-    try {
-        const res = await nativeFetch(`${API_BASE_URL}/api/auth/refresh`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ refresh_token: refreshToken }),
-        })
-
-        if (!res.ok) {
-            await clearAuthSession()
-            return null
-        }
-
-        const data = (await res.json()) as {
-            session?: { access_token?: string; refresh_token?: string; expires_at?: number }
-        }
-
-        if (data.session?.access_token) {
-            await saveAuthSession(data.session)
-            return data.session.access_token
-        }
-    } catch {
-        await clearAuthSession()
-    }
-    return null
-}
-
-/**
- * Universal HTTP request client
- */
-export async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-    const url = endpoint.startsWith("http") ? endpoint : `${API_BASE_URL}${endpoint}`
-    const { token, skipAuth = false, headers, _retry = false, ...rest } = options
-
-    let resolvedToken = token
-    if (resolvedToken === undefined && !skipAuth) {
-        resolvedToken = await getStoredAccessToken()
-    }
-
-    const authHeaders: Record<string, string> = {
-        "Content-Type": "application/json",
-        ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
-    }
-
-    let res: Response
-    try {
-        res = await nativeFetch(url, {
-            ...rest,
-            headers: {
-                ...authHeaders,
-                ...headers,
-            },
-        })
-    } catch (netErr: unknown) {
-        const errStr = typeof netErr === "string" ? netErr : (netErr as Error)?.message || String(netErr)
-        if (
-            errStr.toLowerCase().includes("connect") ||
-            errStr.toLowerCase().includes("failed to fetch") ||
-            errStr.toLowerCase().includes("network") ||
-            errStr.toLowerCase().includes("econnrefused")
-        ) {
-            throw new Error(`Cannot connect to backend at ${API_BASE_URL}. Is the backend running?`)
-        }
-        throw new Error(errStr)
-    }
+  try {
+    const res = await nativeFetch(`${API_BASE_URL}/api/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
 
     if (!res.ok) {
-        // Intercept 401 Unauthorized for automatic silent token refresh
-        if (res.status === 401 && !_retry && !endpoint.includes("/api/auth/refresh") && !endpoint.includes("/api/auth/login")) {
-            if (!isRefreshing) {
-                isRefreshing = true
-                const newToken = await refreshAuthSession()
-                isRefreshing = false
-
-                if (newToken) {
-                    onRefreshed(newToken)
-                    // Retry original request with newly acquired access token
-                    return request<T>(endpoint, {
-                        ...options,
-                        token: newToken,
-                        _retry: true,
-                    })
-                } else {
-                    // Refresh failed -> redirect to login
-                    window.location.hash = "#/login"
-                }
-            } else {
-                // Wait for ongoing refresh
-                return new Promise<T>((resolve, reject) => {
-                    refreshSubscribers.push((newToken) => {
-                        request<T>(endpoint, {
-                            ...options,
-                            token: newToken,
-                            _retry: true,
-                        })
-                            .then(resolve)
-                            .catch(reject)
-                    })
-                })
-            }
-        }
-
-        const errorText = await res.text()
-        let parsedError: string
-        try {
-            const json = JSON.parse(errorText)
-            parsedError = json.error || json.message || errorText
-        } catch {
-            parsedError = errorText || `HTTP error ${res.status}`
-        }
-        throw new Error(parsedError)
+      await clearAuthSession();
+      return null;
     }
 
-    return res.json() as Promise<T>
+    const parsed = v.safeParse(RefreshResponseSchema, await res.json());
+    const session = parsed.success ? parsed.output.session : undefined;
+    if (session?.access_token) {
+      await saveAuthSession(session);
+      return session.access_token;
+    }
+  } catch {
+    await clearAuthSession();
+  }
+  return null;
+}
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+function refreshOnce(): Promise<string | null> {
+  refreshInFlight ??= refreshAuthSession().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function sendRequest(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await nativeFetch(url, init);
+  } catch (netErr: unknown) {
+    const errStr = netErr instanceof Error ? netErr.message : String(netErr);
+    const lower = errStr.toLowerCase();
+    if (
+      lower.includes("connect") ||
+      lower.includes("failed to fetch") ||
+      lower.includes("network") ||
+      lower.includes("econnrefused")
+    ) {
+      throw new Error(`Cannot connect to backend at ${API_BASE_URL}. Is the backend running?`);
+    }
+    throw new Error(errStr);
+  }
+}
+
+async function readErrorMessage(res: Response): Promise<string> {
+  const errorText = await res.text();
+  try {
+    const parsed = v.safeParse(ErrorPayloadSchema, JSON.parse(errorText));
+    if (parsed.success) {
+      return parsed.output.error || parsed.output.message || errorText;
+    }
+  } catch {
+    // plain-text response
+  }
+  return errorText || `HTTP error ${res.status}`;
+}
+
+function canRefreshOn401(status: number, endpoint: string, isRetry: boolean): boolean {
+  return (
+    status === 401 &&
+    !isRetry &&
+    !endpoint.includes("/api/auth/refresh") &&
+    !endpoint.includes("/api/auth/login")
+  );
+}
+
+export async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+  const url = endpoint.startsWith("http") ? endpoint : `${API_BASE_URL}${endpoint}`;
+  const { token, skipAuth = false, headers, _retry = false, ...rest } = options;
+  const resolvedToken = token === undefined && !skipAuth ? await getStoredAccessToken() : token;
+
+  const res = await sendRequest(url, {
+    ...rest,
+    headers: {
+      "Content-Type": "application/json",
+      ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
+      ...headers,
+    },
+  });
+
+  if (!res.ok) {
+    if (canRefreshOn401(res.status, endpoint, _retry)) {
+      const newToken = await refreshOnce();
+      if (newToken) {
+        return request<T>(endpoint, { ...options, token: newToken, _retry: true });
+      }
+      window.location.hash = "#/login";
+    }
+    throw new Error(await readErrorMessage(res));
+  }
+
+  return (await res.json()) as T;
 }

@@ -3,7 +3,8 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { csrf } from 'hono/csrf'
 
-import { getSupabase, supabaseMiddleware } from './middleware/auth.middleware.js'
+import { bootPort, bootWebOrigin } from "./env.js";
+import { getSupabase, supabaseMiddleware } from "./middleware/auth.middleware.js";
 import { requestLogger } from './middleware/logger.middleware.js'
 import { authRoutes } from './routes/auth.routes.js'
 
@@ -16,13 +17,15 @@ app.onError((err, c) => {
   return c.json({ error: err.message || 'Internal server error' }, 500)
 })
 
-const ALLOWED_ORIGINS = new Set([
-  'tauri://localhost',        // macOS, Linux
-  'http://tauri.localhost',   // Windows default
-  'https://tauri.localhost',  // Windows with useHttpsScheme, Android
-  'http://localhost:1420',    // dev server: match your devUrl
-  process.env.WEB_ORIGIN ?? '',
-].filter(Boolean))
+const ALLOWED_ORIGINS = new Set(
+  [
+    "tauri://localhost", // macOS, Linux
+    "http://tauri.localhost", // Windows default
+    "https://tauri.localhost", // Windows with useHttpsScheme, Android
+    "http://localhost:1420", // dev server: match your devUrl
+    bootWebOrigin,
+  ].filter(Boolean),
+);
 
 const isAllowed = (o?: string) => !!o && ALLOWED_ORIGINS.has(o)
 
@@ -77,8 +80,8 @@ app.post('/api/signout', async (c) => {
 
 
 
-const port = Number(process.env.PORT) || 3000
-console.log(`Server running on http://localhost:${port}`)
+const port = bootPort;
+console.log(`Server running on http://localhost:${port}`);
 
 serve({
   fetch: app.fetch,

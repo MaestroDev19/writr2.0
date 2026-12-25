@@ -31,25 +31,19 @@ function wait(ms: number): Promise<void> {
 }
 
 describe("buildReindexRequest", () => {
-  it("property: chunk indexes are 0..n-1 unique, hashes are sha256 hex, hash is content-determined", async () => {
-    const request = await buildReindexRequest(page(LONG_TEXT));
-    expect(request.chunks.length).toBeGreaterThan(1);
-    expect(request.chunks.map((c) => c.chunkIndex)).toEqual(request.chunks.map((_, i) => i));
-    for (const chunk of request.chunks) {
-      expect(chunk.contentHash).toMatch(/^[0-9a-f]{64}$/);
-      expect(chunk.tokenCount).toBeGreaterThan(0);
-    }
-    const again = await buildReindexRequest(page(LONG_TEXT));
-    expect(again.chunks.map((c) => c.contentHash)).toEqual(
-      request.chunks.map((c) => c.contentHash),
-    );
+  it("property: preserves raw markdown content and document identity for Rust chunker", () => {
+    const request = buildReindexRequest(page(LONG_TEXT));
+    expect(request.content).toBe(LONG_TEXT);
     expect(request.sourceId).toBe("p1");
+    expect(request.bookId).toBe("b1");
+    expect(request.ownerId).toBe("local");
+    expect(request.sourceType).toBe("draft");
     expect(request.docType).toBe("manuscript");
   });
 
-  it("empty chapter yields zero chunks", async () => {
-    const request = await buildReindexRequest(page("  \n "));
-    expect(request.chunks).toEqual([]);
+  it("preserves empty content so Rust supersedes prior chunks", () => {
+    const request = buildReindexRequest(page(""));
+    expect(request.content).toBe("");
   });
 });
 
@@ -73,7 +67,7 @@ describe("createDocumentReindexer", () => {
     await wait(90);
 
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.chunks[0]?.content).toBe("final text here");
+    expect(calls[0]?.content).toBe("final text here");
   });
 
   it("reports invoke failures through onError instead of swallowing them", async () => {

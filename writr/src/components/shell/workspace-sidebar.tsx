@@ -1,4 +1,3 @@
-import { useReducedMotion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 
@@ -140,7 +139,6 @@ function useManuscriptSidebar(onDismissOverlay?: () => void) {
 function WorkspaceSidebarBody({ onDismissOverlay }: SidebarContentProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
   const [editMode, setEditMode] = useState<InlineEditMode>(IDLE_EDIT);
   const [deletingPage, setDeletingPage] = useState<Page | null>(null);
   const { manuscript, activeBook, chapters, activePageId, openPage, selectBook } =
@@ -150,7 +148,8 @@ function WorkspaceSidebarBody({ onDismissOverlay }: SidebarContentProps) {
   const handleSelectLibrary = useCallback(() => {
     onDismissOverlay?.();
     if (pathname === LIBRARY_PATH || pathname.startsWith(`${LIBRARY_PATH}/`)) {
-      const didScroll = scrollActiveWorkspaceToTop(Boolean(reduceMotion));
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const didScroll = scrollActiveWorkspaceToTop(reduceMotion);
       if (!didScroll && pathname !== LIBRARY_PATH) {
         recordWorkspacePath(LIBRARY_PATH);
         void navigate(LIBRARY_PATH);
@@ -159,7 +158,7 @@ function WorkspaceSidebarBody({ onDismissOverlay }: SidebarContentProps) {
     }
     recordWorkspacePath(LIBRARY_PATH);
     void navigate(LIBRARY_PATH);
-  }, [navigate, onDismissOverlay, pathname, reduceMotion]);
+  }, [navigate, onDismissOverlay, pathname]);
 
   const handleSelectSettings = useCallback(() => {
     onDismissOverlay?.();

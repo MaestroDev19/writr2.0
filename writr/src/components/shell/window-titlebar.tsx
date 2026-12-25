@@ -8,7 +8,6 @@ import {
   PanelLeftOpenIcon,
   Settings2Icon,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -63,7 +62,6 @@ export function WindowTitlebar({
   onHistoryStep,
 }: WindowTitlebarProps) {
   const { pathname } = useLocation();
-  const reduceMotion = useReducedMotion();
   const manuscript = useManuscript();
   const section = resolveActiveSection(pathname, manuscript);
   const SectionIcon = section.icon;
@@ -100,22 +98,13 @@ export function WindowTitlebar({
               />
             }
           >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={sidebarOpen ? "open" : "closed"}
-                initial={reduceMotion ? false : { opacity: 0, filter: "blur(4px)" }}
-                animate={{ opacity: 1, filter: "blur(0px)" }}
-                exit={reduceMotion ? undefined : { opacity: 0, filter: "blur(4px)" }}
-                transition={{ duration: reduceMotion ? 0 : 0.14 }}
-                className="inline-flex items-center justify-center"
-              >
-                {sidebarOpen ? (
-                  <PanelLeftCloseIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <PanelLeftOpenIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                )}
-              </motion.span>
-            </AnimatePresence>
+            <span className="inline-flex items-center justify-center">
+              {sidebarOpen ? (
+                <PanelLeftCloseIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <PanelLeftOpenIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </span>
           </TooltipTrigger>
           <TooltipContent side="bottom">
             <span>{sidebarOpen ? "Hide Sidebar" : "Show Sidebar"}</span>

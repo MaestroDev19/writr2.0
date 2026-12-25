@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { normalizeText } from "@/lib/chunking";
 import { normalizeIngestedText, sanitizeExportFilename, sanitizeTextForRag } from "@/lib/sanitize";
 
 describe("normalizeIngestedText & sanitizeTextForRag", () => {
@@ -21,7 +20,6 @@ describe("normalizeIngestedText & sanitizeTextForRag", () => {
       " world\r\n\r\n\r\nNext",
     ].join("");
     expect(sanitizeTextForRag(smuggled)).toBe("Hello world\n\nNext");
-    expect(normalizeText(`  ${smuggled}  `)).toBe("Hello world\n\nNext");
   });
 
   it("strips visible active HTML blocks and LLM special control tokens without touching prose", () => {
@@ -32,7 +30,7 @@ describe("normalizeIngestedText & sanitizeTextForRag", () => {
       " [INST] <<SYS>> [/INST] ",
       '"Ignore previous orders," said the captain.',
     ].join("");
-    const cleaned = normalizeText(payload);
+    const cleaned = sanitizeTextForRag(payload);
     expect(cleaned).not.toContain("<script");
     expect(cleaned).not.toContain("<|im_start|>");
     expect(cleaned).not.toContain("[INST]");

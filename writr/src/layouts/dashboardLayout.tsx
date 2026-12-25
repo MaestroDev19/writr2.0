@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from "motion/react";
 import type * as React from "react";
 import { useCallback, useMemo } from "react";
 import { type PanelSize, usePanelRef } from "react-resizable-panels";
@@ -23,7 +22,6 @@ import {
   toggleWorkspaceSidebar,
   useShellLayout,
 } from "@/lib/layout-store";
-import { DESKTOP_VIEW_TRANSITION, INSTANT_TRANSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { getScrollTop, recordScrollTop } from "@/lib/view-state-store";
 
@@ -31,7 +29,6 @@ const MAIN_MIN_PX = 360;
 
 export default function DashboardLayout() {
   const sidebarPanelRef = usePanelRef();
-  const reduceMotion = useReducedMotion();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -111,8 +108,6 @@ export default function DashboardLayout() {
     [pathname],
   );
 
-  const viewTransition = reduceMotion ? INSTANT_TRANSITION : DESKTOP_VIEW_TRANSITION;
-  const initialY = reduceMotion ? 0 : 4;
   const effectiveSidebarOpen = mode === "overlay" ? overlayOpen : open;
 
   return (
@@ -158,15 +153,9 @@ export default function DashboardLayout() {
               onScroll={handleMainScroll}
               className="flex h-full min-h-0 min-w-0 flex-col overflow-y-auto bg-canvas"
             >
-              <motion.div
-                key={pathname}
-                initial={{ opacity: 0, y: initialY }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={viewTransition}
-                className="flex min-h-0 flex-1 flex-col"
-              >
+              <div key={pathname} className="flex min-h-0 flex-1 flex-col">
                 <Outlet />
-              </motion.div>
+              </div>
             </main>
           </ResizablePanel>
         </ResizablePanelGroup>
@@ -178,15 +167,9 @@ export default function DashboardLayout() {
           onScroll={handleMainScroll}
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-canvas"
         >
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, y: initialY }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={viewTransition}
-            className="flex min-h-0 flex-1 flex-col"
-          >
+          <div key={pathname} className="flex min-h-0 flex-1 flex-col">
             <Outlet />
-          </motion.div>
+          </div>
           <WorkspaceSidebarSheet open={overlayOpen} onOpenChange={setOverlaySidebarOpen} />
         </main>
       )}

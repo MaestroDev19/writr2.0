@@ -1,23 +1,13 @@
+import { invoke } from "@tauri-apps/api/core";
 import * as v from "valibot";
 
-import { chunkText } from "@/lib/chunking";
 import { createKeyedDebouncer } from "@/lib/debounce";
 import type { Page } from "@/types";
 
 /** Trailing debounce for re-indexing. Disk save stays instant and is never debounced. */
 export const REINDEX_DELAY_MS = 750;
-const CHARS_PER_TOKEN = 4;
 
-export interface ReindexChunk {
-  sectionIndex: number;
-  sectionTitle: string | null;
-  chunkIndex: number;
-  content: string;
-  contentHash: string;
-  tokenCount: number;
-}
-
-/** Mirrors Rust `ReplaceRequest` (camelCase, `deny_unknown_fields`). */
+/** Mirrors Rust `ReindexMarkdownRequest` (camelCase, `deny_unknown_fields`). */
 export interface ReindexRequest {
   ownerId: string;
   sourceType: "draft";
@@ -25,7 +15,7 @@ export interface ReindexRequest {
   bookId: string;
   kind: "canon";
   docType: "manuscript";
-  chunks: ReindexChunk[];
+  content: string;
 }
 
 export const ReindexOutcomeSchema = v.object({
@@ -37,24 +27,8 @@ export const ReindexOutcomeSchema = v.object({
 export type ReindexOutcome = v.InferOutput<typeof ReindexOutcomeSchema>;
 export type ReindexInvoker = (request: ReindexRequest) => Promise<unknown>;
 
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/** Chunks a chapter and hashes each chunk so the backend can skip unchanged saves. */
-export async function buildReindexRequest(page: Page): Promise<ReindexRequest> {
-  const chunks = await chunkText(page.content);
-  const hashed = await Promise.all(
-    chunks.map(async (chunk) => ({
-      sectionIndex: chunk.sectionIndex,
-      sectionTitle: chunk.sectionTitle,
-      chunkIndex: chunk.chunkIndex,
-      content: chunk.content,
-      contentHash: await sha256Hex(chunk.content),
-      tokenCount: Math.ceil(chunk.content.length / CHARS_PER_TOKEN),
-    })),
-  );
+/** Builds the lightweight payload sent to Rust, where `julienne` chunks and hashes off-thread. */
+export function buildReindexRequest(page: Page): ReindexRequest {
   return {
     ownerId: page.ownerId,
     sourceType: "draft",
@@ -62,7 +36,7 @@ export async function buildReindexRequest(page: Page): Promise<ReindexRequest> {
     bookId: page.bookId,
     kind: "canon",
     docType: "manuscript",
-    chunks: hashed,
+    content: page.content,
   };
 }
 
@@ -74,7 +48,7 @@ export interface DocumentReindexer {
 }
 
 async function runReindex(page: Page, invoker: ReindexInvoker): Promise<ReindexOutcome> {
-  const request = await buildReindexRequest(page);
+  const request = buildReindexRequest(page);
   return v.parse(ReindexOutcomeSchema, await invoker(request));
 }
 
@@ -98,8 +72,7 @@ export function createDocumentReindexer(
   };
 }
 
-async function tauriInvoker(request: ReindexRequest): Promise<unknown> {
-  const { invoke } = await import("@tauri-apps/api/core");
+function tauriInvoker(request: ReindexRequest): Promise<unknown> {
   return invoke("reindex_document", { request });
 }
 

@@ -1,9 +1,7 @@
 import { ArrowRightIcon, BookOpenIcon, PlusIcon, UploadIcon } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 import { useCallback } from "react";
 
 import type { HomeProjectSummary } from "@/lib/home-overview";
-import { DESKTOP_PILL_SPRING, INSTANT_TRANSITION } from "@/lib/motion";
 
 const CARD_BASE_CLASS =
   "group flex min-h-56 w-full flex-col justify-between rounded-none border border-foreground/12 bg-card p-5 text-left transition-[border-color,background-color] duration-120 ease-out outline-none select-none hover:border-foreground/30 hover:bg-muted/35 active:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -14,20 +12,12 @@ interface HomeProjectCardProps {
 }
 
 function HomeProjectCard({ project, onOpenProject }: HomeProjectCardProps) {
-  const reduceMotion = useReducedMotion();
-
   const handleClick = useCallback(() => {
     onOpenProject(project.book.id, project.targetPath);
   }, [onOpenProject, project.book.id, project.targetPath]);
 
   return (
-    <motion.button
-      type="button"
-      onClick={handleClick}
-      whileTap={reduceMotion ? undefined : { scale: 0.988 }}
-      transition={reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING}
-      className={CARD_BASE_CLASS}
-    >
+    <button type="button" onClick={handleClick} className={CARD_BASE_CLASS}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase tabular-nums">
@@ -50,7 +40,7 @@ function HomeProjectCard({ project, onOpenProject }: HomeProjectCardProps) {
           aria-hidden="true"
         />
       </div>
-    </motion.button>
+    </button>
   );
 }
 
@@ -59,14 +49,10 @@ interface NewProjectCardProps {
 }
 
 function NewProjectCard({ onCreateProject }: NewProjectCardProps) {
-  const reduceMotion = useReducedMotion();
-
   return (
-    <motion.button
+    <button
       type="button"
       onClick={onCreateProject}
-      whileTap={reduceMotion ? undefined : { scale: 0.988 }}
-      transition={reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING}
       className="group flex min-h-56 w-full flex-col justify-between rounded-none border border-dashed border-foreground/20 bg-transparent p-5 text-left transition-[border-color,background-color] duration-120 ease-out outline-none select-none hover:border-primary/65 hover:bg-primary/[0.03] active:bg-primary/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
     >
       <div className="flex flex-col gap-3">
@@ -93,7 +79,7 @@ function NewProjectCard({ onCreateProject }: NewProjectCardProps) {
           aria-hidden="true"
         />
       </div>
-    </motion.button>
+    </button>
   );
 }
 
@@ -138,10 +124,6 @@ export function FirstRunStarterShelf({
   onImportDraft,
   onOpenLibrary,
 }: FirstRunStarterShelfProps) {
-  const reduceMotion = useReducedMotion();
-  const tapMotion = reduceMotion ? undefined : { scale: 0.988 };
-  const transition = reduceMotion ? INSTANT_TRANSITION : DESKTOP_PILL_SPRING;
-
   return (
     <section aria-labelledby="home-starters-heading" className="flex flex-col gap-4">
       <h2
@@ -152,13 +134,7 @@ export function FirstRunStarterShelf({
       </h2>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <motion.button
-          type="button"
-          onClick={onCreateProject}
-          whileTap={tapMotion}
-          transition={transition}
-          className={CARD_BASE_CLASS}
-        >
+        <button type="button" onClick={onCreateProject} className={CARD_BASE_CLASS}>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
@@ -176,15 +152,9 @@ export function FirstRunStarterShelf({
             <span className="text-[11px] leading-none font-medium text-primary">Create book</span>
             <PlusIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
           </div>
-        </motion.button>
+        </button>
 
-        <motion.button
-          type="button"
-          onClick={onImportDraft}
-          whileTap={tapMotion}
-          transition={transition}
-          className={CARD_BASE_CLASS}
-        >
+        <button type="button" onClick={onImportDraft} className={CARD_BASE_CLASS}>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
@@ -204,15 +174,9 @@ export function FirstRunStarterShelf({
             </span>
             <UploadIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </div>
-        </motion.button>
+        </button>
 
-        <motion.button
-          type="button"
-          onClick={onOpenLibrary}
-          whileTap={tapMotion}
-          transition={transition}
-          className={CARD_BASE_CLASS}
-        >
+        <button type="button" onClick={onOpenLibrary} className={CARD_BASE_CLASS}>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
@@ -232,7 +196,7 @@ export function FirstRunStarterShelf({
             </span>
             <BookOpenIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </div>
-        </motion.button>
+        </button>
       </div>
     </section>
   );

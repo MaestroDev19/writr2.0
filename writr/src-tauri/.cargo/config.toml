@@ -1,0 +1,4 @@
+[target.x86_64-pc-windows-msvc]
+# libsodium-sys-stable (pulled in by tauri-plugin-stronghold) bundles a prebuilt
+# libsodium.lib without libsodium.pdb, spamming LNK4099 on debug builds.
+rustflags = ["-C", "link-arg=/IGNORE:4099"]

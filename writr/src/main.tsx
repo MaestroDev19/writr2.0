@@ -1,5 +1,4 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MotionConfig } from "motion/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { createHashRouter, Outlet, RouterProvider, redirect } from "react-router-dom";
@@ -185,15 +184,13 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <MotionConfig reducedMotion="user">
-      <QueryClientProvider client={queryClient}>
-        <SettingsProvider>
-          <TooltipProvider delay={350}>
-            <RouterProvider router={router} />
-            <Toaster />
-          </TooltipProvider>
-        </SettingsProvider>
-      </QueryClientProvider>
-    </MotionConfig>
+    <QueryClientProvider client={queryClient}>
+      <SettingsProvider>
+        <TooltipProvider delay={350}>
+          <RouterProvider router={router} />
+          <Toaster />
+        </TooltipProvider>
+      </SettingsProvider>
+    </QueryClientProvider>
   </React.StrictMode>,
 );

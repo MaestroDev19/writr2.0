@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { useCallback } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SETUP_STEPS } from "./constants";
 
@@ -8,6 +9,19 @@ interface StepButtonProps {
   currentStep: number;
   accessible: boolean;
   onSelectStep: (idx: number) => void;
+}
+
+function stepStateClass(isCurrent: boolean, isDone: boolean, accessible: boolean): string {
+  if (isCurrent) {
+    return "bg-primary font-medium text-primary-foreground shadow-xs cursor-default";
+  }
+  if (isDone) {
+    return "text-foreground font-normal hover:bg-muted cursor-pointer";
+  }
+  if (accessible) {
+    return "text-muted-foreground hover:text-foreground cursor-pointer";
+  }
+  return "text-muted-foreground/40 cursor-not-allowed opacity-50";
 }
 
 function StepButton({
@@ -20,24 +34,16 @@ function StepButton({
   const isDone = currentStep > index;
   const isCurrent = currentStep === index;
   const Icon = stepInfo.icon;
-  const handleClick = () => {
+  const handleClick = useCallback(() => {
     if (accessible) onSelectStep(index);
-  };
+  }, [accessible, index, onSelectStep]);
 
   return (
     <button
       type="button"
       disabled={!accessible}
       onClick={handleClick}
-      className={`flex items-center gap-2 rounded-md px-2.5 py-1 text-xs transition-colors ${
-        isCurrent
-          ? "bg-primary font-medium text-primary-foreground shadow-xs cursor-default"
-          : isDone
-            ? "text-foreground font-normal hover:bg-muted cursor-pointer"
-            : accessible
-              ? "text-muted-foreground hover:text-foreground cursor-pointer"
-              : "text-muted-foreground/40 cursor-not-allowed opacity-50"
-      }`}
+      className={`flex items-center gap-2 rounded-md px-2.5 py-1 text-xs transition-colors ${stepStateClass(isCurrent, isDone, accessible)}`}
     >
       {isDone ? (
         <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />

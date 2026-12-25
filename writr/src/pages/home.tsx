@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -18,7 +17,6 @@ import {
   extractAuthorFirstName,
 } from "@/lib/home-overview";
 import { setActiveBook, useManuscript } from "@/lib/manuscript-store";
-import { DESKTOP_VIEW_TRANSITION, INSTANT_TRANSITION } from "@/lib/motion";
 import { queryKeys } from "@/lib/query-client";
 import { getStoredUserProfile } from "@/lib/store";
 import type { Book, Page } from "@/types";
@@ -78,7 +76,6 @@ function useHomeCommandNavigation() {
 }
 
 export default function HomePage() {
-  const reduceMotion = useReducedMotion();
   const manuscript = useManuscript();
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const { paletteOpen, navigateWithHistory } = useHomeCommandNavigation();
@@ -137,19 +134,12 @@ export default function HomePage() {
     setNewProjectOpen(true);
   }, []);
 
-  const viewTransition = reduceMotion ? INSTANT_TRANSITION : DESKTOP_VIEW_TRANSITION;
-
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-canvas text-foreground">
       <HomeTopbar onOpenSearch={handleOpenSearch} onOpenSettings={handleOpenSettings} />
 
       <main className="min-h-0 flex-1 overflow-x-clip overflow-y-auto">
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={viewTransition}
-          className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-10 sm:px-10 sm:py-14"
-        >
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-10 sm:px-10 sm:py-14">
           <HomeGreetingHeader isFirstRun={overview.isFirstRun} firstName={firstName} />
 
           {overview.continueTarget ? (
@@ -180,7 +170,7 @@ export default function HomePage() {
               onCreateProject={handleOpenNewProject}
             />
           )}
-        </motion.div>
+        </div>
       </main>
 
       <NewProjectDialog
