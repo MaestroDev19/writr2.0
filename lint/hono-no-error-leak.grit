@@ -1,0 +1,7 @@
+// Internal error text and stacks stay in logs, not in responses.
+or { `$c.json($body, $status)`, `$c.json($body)`, `$c.text($body, $status)`, `$c.text($body)` } as $call where {
+  $filename <: r".*backend[\\/]src[\\/].*",
+  $c <: r"(?:c|ctx)",
+  $body <: contains or { `$e.message`, `$e.stack` } where { $e <: r"(?:e|err|error)" },
+  register_diagnostic(span=$call, message="Hono: error message/stack sent to client. Log it, return a generic body.")
+}

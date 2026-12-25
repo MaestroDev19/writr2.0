@@ -20,13 +20,13 @@ declare module "hono" {
 
 export const getSupabase = (c: Context): AppSupabaseClient => c.get("supabase");
 
-let cachedAdmin: SupabaseClient | null | undefined;
+let cachedAdmin: SupabaseClient<Database> | null | undefined;
 
-export function getSupabaseAdmin(): SupabaseClient | null {
+export function getSupabaseAdmin(): SupabaseClient<Database> | null {
   if (cachedAdmin !== undefined) return cachedAdmin;
   const { supabaseUrl, supabaseServiceRoleKey } = getEnv();
   cachedAdmin = supabaseServiceRoleKey
-    ? createClient(supabaseUrl, supabaseServiceRoleKey, {
+    ? createClient<Database>(supabaseUrl, supabaseServiceRoleKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       })
     : null;

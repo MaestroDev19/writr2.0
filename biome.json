@@ -25,7 +25,19 @@
     "./lint/no-unvalidated-hono-body.grit",
     "./lint/no-raw-query-key.grit",
     "./lint/require-stale-time.grit",
-    "./lint/no-unvalidated-hono-input.grit"
+    "./lint/no-unvalidated-hono-input.grit",
+    "./lint/hono-await-next.grit",
+    "./lint/hono-error-needs-status.grit",
+    "./lint/hono-no-context-handler.grit",
+    "./lint/hono-no-error-leak.grit",
+    "./lint/hono-no-hardcoded-auth-secret.grit",
+    "./lint/hono-no-head-route.grit",
+    "./lint/hono-no-open-cors.grit",
+    "./lint/hono-require-body-limit.grit",
+    "./lint/hono-require-notfound.grit",
+    "./lint/hono-require-onerror.grit",
+    "./lint/hono-require-secure-cookie.grit",
+    "./lint/hono-require-secure-headers.grit"
   ],
   "formatter": {
     "enabled": true,

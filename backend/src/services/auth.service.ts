@@ -1,5 +1,6 @@
-import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 import * as v from "valibot";
+
+import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 
 import type { AppSupabaseClient } from "../middleware/auth.middleware.js";
 
@@ -56,11 +57,6 @@ export interface AuthSessionDto {
   expires_at: number | undefined;
 }
 
-export interface MessageResponse {
-  success: true;
-  message: string;
-}
-
 function readMetaString(meta: Record<string, unknown> | undefined, key: string): string {
   const val = meta?.[key];
   return typeof val === "string" ? val : "";
@@ -68,8 +64,7 @@ function readMetaString(meta: Record<string, unknown> | undefined, key: string):
 
 export function toAuthUserDto(user: User, fallbackName = ""): AuthUserDto {
   const meta = user.user_metadata;
-  const name =
-    readMetaString(meta, "full_name") || readMetaString(meta, "name") || fallbackName;
+  const name = readMetaString(meta, "full_name") || readMetaString(meta, "name") || fallbackName;
   return {
     id: user.id,
     email: user.email ?? "",

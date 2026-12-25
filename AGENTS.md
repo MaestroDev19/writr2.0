@@ -60,11 +60,18 @@ Validation tool: Valibot in TypeScript, Pydantic in Python, Serde in Rust.
 
 ## Hono (`backend/`)
 
-- Attach validator middleware to every route that accepts input.
-- Read validated input via `c.req.valid()`. Never read raw `c.req.json()`.
+- One `Hono` instance per resource; mount with `app.route()`.
+- Define handlers inline; to split them out, use `createFactory().createHandlers()`.
+- For RPC, chain routes (`new Hono().get().post()`) and export `type AppType = typeof app`.
+- Attach validator middleware to every route that accepts input (`param`, `query`, `header`, `cookie`, `json`, `form`) and read via `c.req.valid()`. Never read raw `c.req.json()`.
 - Place authentication in middleware under `backend/src/middleware/`.
 - Delegate business logic to services and database calls to repositories.
 - Use typed JSON responses via `c.json<T>()`.
+- Throw `HTTPException` for expected failures; handle it in `onError`, log unexpected errors, and return a generic 500.
+- Register global middleware before routes in order: `requestId` -> `logger` -> `secureHeaders` -> `cors` -> `bodyLimit` -> auth -> routes.
+- Security: add `csrf()` when auth uses cookies; set `alg` on JWT middleware and `exp` on tokens; rate limit auth and expensive routes.
+- Performance: scope middleware to paths that need it; use `compress()` on runtimes that do not compress automatically (skip on Cloudflare Workers); do not use `timeout()` on streaming responses; run independent I/O with `Promise.all`; use `c.executionCtx.waitUntil()` for edge background work.
+- Production: validate env at boot in `env.ts`; close server and DB pool on `SIGTERM` on Node; test routes with `app.request()`, covering 400, 401, and 404 paths.
 
 ## Tauri (`writr/src-tauri/`)
 

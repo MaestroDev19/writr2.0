@@ -1,0 +1,8 @@
+// c.json() defaults to 200.
+`$c.json($body)` as $call where {
+  $filename <: r".*backend[\\/]src[\\/].*",
+  $c <: r"(?:c|ctx)",
+  $call <: r"[\s\S]*\}\s*,?\s*\)",
+  $body <: r"\{\s*(?:error\b|success:\s*false|ok:\s*false)[\s\S]*",
+  register_diagnostic(span=$call, message="Hono: error body returns 200. Pass a status code.")
+}

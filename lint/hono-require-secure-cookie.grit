@@ -1,0 +1,19 @@
+// Cookies set through hono/cookie need httpOnly, secure and sameSite.
+or {
+  `setCookie($c, $name, $value)` as $call,
+  `setSignedCookie($c, $name, $value, $secret)` as $call,
+  or {
+    `setCookie($c, $name, $value, $opts)`,
+    `setSignedCookie($c, $name, $value, $secret, $opts)`
+  } as $call where {
+    $opts <: r"\{[\s\S]*\}",
+    or {
+      not $opts <: r"[\s\S]*httpOnly:\s*true[\s\S]*",
+      not $opts <: r"[\s\S]*secure:\s*true[\s\S]*",
+      not $opts <: contains `sameSite`
+    }
+  }
+} where {
+  $filename <: r".*backend[\\/]src[\\/].*",
+  register_diagnostic(span=$call, message="Hono cookie: set httpOnly: true, secure: true and sameSite.")
+}

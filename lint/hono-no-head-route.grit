@@ -1,0 +1,9 @@
+// Hono turns HEAD into GET before routing, so HEAD handlers never run.
+or {
+  `$app.head($path, $handler)`,
+  `$app.on("HEAD", $path, $handler)`
+} as $call where {
+  $filename <: r".*backend[\\/]src[\\/].*",
+  $path <: r"[\"']/.*",
+  register_diagnostic(span=$call, message="Hono: HEAD handlers never run. Use app.get, or middleware checking c.req.method.")
+}

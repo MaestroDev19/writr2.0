@@ -1,0 +1,6 @@
+// A floating next() breaks middleware order and error handling.
+`next()` as $call where {
+  $filename <: r".*backend[\\/]src[\\/].*",
+  not $call <: within or { `await $x`, `return $y`, `($...) => next()` },
+  register_diagnostic(span=$call, message="Hono middleware: await or return next().")
+}

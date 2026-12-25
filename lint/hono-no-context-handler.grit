@@ -1,0 +1,6 @@
+// A handler typed as (c: Context) loses path param and RPC inference.
+JsArrowFunctionExpression() as $fn where {
+  $filename <: r".*backend[\\/]src[\\/].*",
+  $fn <: r"(?:async\s*)?\(\s*\w+\s*:\s*Context(?:<[^()]*>)?\s*,?\s*\)[^=]*=>[\s\S]*\b(?:c|ctx)\.(?:json|text|body|html)\([\s\S]*",
+  register_diagnostic(span=$fn, message="Hono: define the handler inline or with factory.createHandlers().", severity="warn")
+}

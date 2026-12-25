@@ -1,0 +1,14 @@
+// cors() defaults to origin "*". Require an explicit allowlist.
+or {
+  `cors()` as $call,
+  `cors($opts)` as $call where {
+    $opts <: r"\{[\s\S]*\}",
+    or {
+      not $opts <: contains `origin`,
+      $opts <: contains or { `origin: "*"`, `origin: ($o) => $o`, `origin: ($o, $c) => $o` }
+    }
+  }
+} where {
+  $filename <: r".*backend[\\/]src[\\/].*",
+  register_diagnostic(span=$call, message="Hono CORS: pass an explicit origin allowlist. No '*' and no reflected origin.")
+}

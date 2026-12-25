@@ -1,0 +1,8 @@
+// Production default for the app entry file (backend/src/index.ts or app.ts).
+JsNewExpression() as $app where {
+  $filename <: r".*backend[\\/]src[\\/](?:index|app)\.ts",
+  $app <: r"new (?:Hono|OpenAPIHono)\b[\s\S]*",
+  $app <: within JsModule() as $module,
+  not $module <: r"[\s\S]*\.notFound\([\s\S]*",
+  register_diagnostic(span=$app, message="Hono entry: add app.notFound().")
+}

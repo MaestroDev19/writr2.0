@@ -12,22 +12,21 @@ import {
   loginLimiter,
   signupLimiter,
 } from "../middleware/rate-limiter.js";
-import { type ErrorResponse, vJson } from "../middleware/validate.js";
+import { type ErrorResponse, type MessageResponse, vJson } from "../middleware/validate.js";
 import {
   type AuthSessionDto,
   type AuthUserDto,
-  deleteAccountById,
   ForgotPasswordSchema,
   LoginSchema,
-  type MessageResponse,
   type ProfileDto,
   RefreshSchema,
   SignupSchema,
+  UpdateProfileSchema,
+  deleteAccountById,
   signOutSession,
   toAuthUserDto,
   toProfileDto,
   toSessionDto,
-  UpdateProfileSchema,
 } from "../services/auth.service.js";
 
 export const authRoutes = new Hono();
