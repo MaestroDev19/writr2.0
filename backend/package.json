@@ -16,11 +16,13 @@
     "@supabase/supabase-js": "^2",
     "hono": "^4.9.7",
     "hono-rate-limiter": "^0.5.4",
+    "markdown-it": "^15.3.0",
     "valibot": "^1.5.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.3.0",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",

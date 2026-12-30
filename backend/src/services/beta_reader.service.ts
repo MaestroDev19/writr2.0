@@ -1,8 +1,9 @@
+import MarkdownIt from "markdown-it";
 import * as v from "valibot";
 
 import { randomBytes } from "node:crypto";
 
-import type { BetaReaderResponse } from "../types/beta-reader.types.js";
+import type { BetaReaderResponse, BetaSharePublicView } from "../types/beta-reader.types.js";
 
 const MAX_TITLE_CHARS = 200;
 const MAX_CONTENT_CHARS = 200_000;
@@ -33,12 +34,16 @@ export const CreateBetaShareSchema = v.object({
   ),
 });
 
-export const ShareTokenSchema = v.pipe(
+const ShareTokenSchema = v.pipe(
   v.string("Share token is required"),
   v.trim(),
   v.minLength(11, "Invalid share token"),
   v.maxLength(128, "Invalid share token"),
 );
+
+export const ShareTokenParamSchema = v.object({
+  token: ShareTokenSchema,
+});
 
 export const BetaShareRowSchema = v.object({
   id: v.string(),
@@ -54,6 +59,7 @@ export type CreateBetaShareInput = v.InferOutput<typeof CreateBetaShareSchema>;
 export type BetaShareRow = v.InferOutput<typeof BetaShareRowSchema>;
 
 const UserIdSchema = v.pipe(v.string(), v.trim(), v.minLength(1));
+const md = new MarkdownIt({ html: false, linkify: false, breaks: true });
 
 export function computeExpiresAtIso(expiresInDays: number, now = new Date()): string {
   return new Date(now.getTime() + expiresInDays * MS_PER_DAY).toISOString();
@@ -74,4 +80,30 @@ export function bundleBetaReaderInput(
     content: input.content,
     expires_at: computeExpiresAtIso(input.expiresInDays),
   };
+}
+
+export function markdownRenderChapter(input: Omit<BetaSharePublicView, "expires_at">): string {
+  const chapter = { title: md.utils.escapeHtml(input.title), content: md.render(input.content) };
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>${chapter.title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/typeset.css" />
+  </head>
+  <body>
+    <main class="chapter-shell typeset typeset-reading">
+      <h1>${chapter.title}</h1>
+      <article>${chapter.content}</article>
+    </main>
+  </body>
+</html>`;
 }

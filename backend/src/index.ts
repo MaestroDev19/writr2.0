@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server'
+import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { csrf } from 'hono/csrf'
@@ -42,6 +43,15 @@ app.use(
 app.use('*', csrf({ origin: (o) => !o || isAllowed(o) }))
 
 app.use('*', supabaseMiddleware())
+
+// Serve static assets (e.g. /static/typeset.css)
+app.use(
+  '/static/*',
+  serveStatic({
+    root: './public',
+    rewriteRequestPath: (path) => path.replace(/^\/static/, ''),
+  }),
+)
 
 // Mount desktop auth routes
 app.route('/api/auth', authRoutes)

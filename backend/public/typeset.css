@@ -1,0 +1,208 @@
+/* Typeset-style reading stylesheet for Writr beta-reader chapters */
+
+:root {
+  --background: #f8f8f7;
+  --foreground: #18181b;
+  --muted: #efeff0;
+  --muted-foreground: #52525b;
+  --border: #e4e4e7;
+  --accent: #18181b;
+  --radius: 0.5rem;
+
+  --font-space-grotesk: "Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --typeset-font-body: var(--font-space-grotesk);
+  --typeset-font-heading: var(--font-space-grotesk);
+  --typeset-font-mono: var(--font-mono);
+  --typeset-size: 1rem;
+  --typeset-leading: 1.75;
+  --typeset-flow: 1.25em;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111113;
+    --foreground: #f4f4f5;
+    --muted: #1c1c1f;
+    --muted-foreground: #a1a1aa;
+    --border: #27272a;
+    --accent: #f4f4f5;
+  }
+
+  .typeset {
+    --typeset-leading: 1.85;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-space-grotesk);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Centered reading container */
+.chapter-shell {
+  width: 100%;
+  max-width: 65ch;
+  margin-inline: auto;
+  padding: clamp(2rem, 6vw, 4.5rem) 1.25rem;
+}
+
+/* Reading preset (Space Grotesk) */
+.typeset-reading {
+  --typeset-font-body: var(--font-space-grotesk);
+  --typeset-font-heading: var(--font-space-grotesk);
+  --typeset-font-mono: var(--font-mono);
+  --typeset-size: 1.0625rem;
+  --typeset-leading: 1.75;
+  --typeset-flow: 1.35em;
+}
+
+@media (max-width: 640px) {
+  .typeset-reading {
+    --typeset-size: 1rem;
+    --typeset-leading: 1.7;
+  }
+}
+
+/* Typeset base container */
+.typeset {
+  font-family: var(--typeset-font-body);
+  font-size: var(--typeset-size);
+  line-height: var(--typeset-leading);
+  color: var(--foreground);
+}
+
+.typeset :where(h1, h2, h3, h4, h5, h6):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-family: var(--typeset-font-heading);
+  color: var(--foreground);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  min-width: 0;
+  margin-block: 0;
+}
+
+.typeset :where(h1):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-block-end: calc(var(--typeset-flow) * 1.25);
+}
+
+.typeset :where(h2):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-size: 1.5em;
+  margin-block-start: calc(var(--typeset-flow) * 1.75);
+}
+
+.typeset :where(h3):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-size: 1.25em;
+  margin-block-start: calc(var(--typeset-flow) * 1.5);
+}
+
+.typeset :where(h4, h5, h6):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-size: 1.05em;
+  margin-block-start: calc(var(--typeset-flow) * 1.25);
+}
+
+.typeset :where(p, ul, ol, blockquote, pre, table, figure, hr):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  margin-block: 0;
+  margin-block-start: var(--typeset-flow);
+}
+
+.typeset :where(article > :first-child):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  margin-block-start: 0;
+}
+
+.typeset :where(a):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--muted-foreground);
+}
+
+.typeset :where(strong, b):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-weight: 600;
+}
+
+.typeset :where(ul, ol):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  padding-inline-start: 1.5em;
+}
+
+.typeset :where(li + li):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  margin-block-start: calc(var(--typeset-flow) * 0.35);
+}
+
+.typeset :where(blockquote):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  padding-inline-start: 1.1em;
+  border-inline-start: 2px solid var(--border);
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.typeset :where(hr):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  margin-block-start: calc(var(--typeset-flow) * 1.75);
+}
+
+.typeset :where(code):not(:where(pre code, .not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-family: var(--typeset-font-mono);
+  font-size: 0.875em;
+  background-color: var(--muted);
+  padding: 0.15em 0.35em;
+  border-radius: calc(var(--radius) * 0.5);
+}
+
+.typeset :where(pre):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-family: var(--typeset-font-mono);
+  font-size: 0.875em;
+  line-height: 1.6;
+  background-color: var(--muted);
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.typeset :where(table):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375em;
+}
+
+.typeset :where(th, td):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  text-align: start;
+  padding: 0.6em 0.75em;
+  border-block-start: 1px solid var(--border);
+}
+
+.typeset :where(th):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+  font-weight: 600;
+  border-block-start: 0;
+  border-block-end: 1px solid var(--border);
+}
+
+.typeset-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
