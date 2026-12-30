@@ -1,5 +1,5 @@
 import { Command as CommandPrimitive } from "cmdk";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 
 import { BracketShortcut } from "@/components/shell/sidebar-menus";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -74,6 +74,7 @@ export interface CommandPaletteProps {
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const { preference } = useThemePreference();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleRunCommand = useCallback((id: CommandId) => {
     executeCommand(id);
@@ -87,7 +88,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="top-[18%] max-w-lg translate-y-0 gap-0 overflow-hidden rounded-none border border-foreground/12 bg-card p-6 shadow-none ring-0 sm:max-w-lg"
+        initialFocus={inputRef}
+        className="top-[18%] max-w-lg translate-y-0 gap-0 overflow-hidden rounded-2xl border border-foreground/12 bg-card p-6 shadow-lg ring-0 sm:max-w-lg"
       >
         <DialogDescription className="sr-only">
           Jump to chapters, cards, views, or toggle appearance.
@@ -96,7 +98,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase select-none">
-              04 / Command Palette
+              Command palette
             </span>
             <DialogTitle className="text-[20px] leading-snug font-normal tracking-tight text-foreground">
               Jump to chapter, card, or action
@@ -106,32 +108,43 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             type="button"
             onClick={handleClose}
             aria-label="Close command palette"
-            className="mt-0.5 shrink-0 rounded-none py-0.5 transition-opacity duration-120 hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-sm px-1.5 py-1 transition-opacity duration-120 hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
           >
             <BracketShortcut keys={["Esc"]} />
           </button>
         </div>
 
-        <CommandPrimitive className="flex w-full flex-col overflow-hidden bg-transparent text-foreground">
+        <CommandPrimitive
+          label="Command palette"
+          className="flex w-full flex-col overflow-hidden bg-transparent text-foreground"
+        >
           <CommandPrimitive.Input
+            ref={inputRef}
+            autoFocus
+            aria-label="Search chapters, cards, or actions"
             placeholder="Search chapters, cards, or actions..."
-            className="h-10 w-full rounded-none border border-foreground/15 bg-card px-3.5 text-[14px] text-foreground placeholder:text-muted-foreground outline-none transition-colors focus-visible:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="h-11 w-full rounded-md border border-foreground/15 bg-card px-3.5 text-[14px] text-foreground placeholder:text-muted-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
           />
 
-          <CommandPrimitive.List className="no-scrollbar mt-4 max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto border-t border-foreground/10 outline-none">
+          <CommandPrimitive.List
+            aria-label="Suggestions"
+            className="no-scrollbar mt-4 max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto border-t border-foreground/10 outline-none"
+          >
             <CommandPrimitive.Empty className="py-8 text-center text-[13px] text-muted-foreground">
               No matching commands.
             </CommandPrimitive.Empty>
 
-            {PALETTE_COMMANDS.map((cmd, index) => (
-              <PaletteItemRow
-                key={cmd.id}
-                command={cmd}
-                index={index}
-                checked={isThemeCommandChecked(cmd.id, preference)}
-                onRun={handleRunCommand}
-              />
-            ))}
+            <CommandPrimitive.Group>
+              {PALETTE_COMMANDS.map((cmd, index) => (
+                <PaletteItemRow
+                  key={cmd.id}
+                  command={cmd}
+                  index={index}
+                  checked={isThemeCommandChecked(cmd.id, preference)}
+                  onRun={handleRunCommand}
+                />
+              ))}
+            </CommandPrimitive.Group>
           </CommandPrimitive.List>
         </CommandPrimitive>
       </DialogContent>

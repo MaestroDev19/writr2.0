@@ -37,11 +37,11 @@ interface StepAccessParams {
 }
 
 function checkStepAccess(p: StepAccessParams): boolean {
-  if (p.target <= 1) return true;
-  if (p.target === 2) return p.isOllamaOk;
+  if (p.target <= 2) return true;
   if (p.target === 3) {
-    if (!p.isOllamaOk) return false;
-    return p.chatMode === "local" ? p.localInstalled : p.byokApiKey.trim().length > 0;
+    return p.chatMode === "local"
+      ? p.isOllamaOk && p.localInstalled
+      : p.byokApiKey.trim().length > 0;
   }
   return false;
 }
@@ -146,9 +146,13 @@ export function AppSetupPage() {
   } = useQuery({
     queryKey: queryKeys.ollama.status(ollamaBaseUrl),
     queryFn: ({ signal }) => checkOllamaStatus(ollamaBaseUrl, signal),
+    enabled: step === 1,
     staleTime: 5000,
     refetchInterval: (query) => {
-      return query.state.status === "error" || !query.state.data ? 2000 : false;
+      if (query.state.data?.online) return false;
+      const failures = query.state.fetchFailureCount;
+      if (failures >= 4) return false;
+      return Math.min(3000 * 2 ** failures, 30000);
     },
     retry: false,
   });
@@ -185,6 +189,21 @@ export function AppSetupPage() {
   }, [checkOllama]);
 
   const goToStep1 = React.useCallback(() => setStep(1), []);
+
+  const handleUseCloudKey = React.useCallback(() => {
+    setChatMode("byok");
+    setStep(2);
+  }, []);
+
+  const handleSkipSetup = React.useCallback(async () => {
+    try {
+      await saveAiAsync({ ...aiSettings, enabled: false });
+      await setSetupCompleted(true);
+    } catch {
+      // ignore storage errors
+    }
+    void navigate("/home", { replace: true });
+  }, [aiSettings, navigate, saveAiAsync]);
 
   const executePull = React.useCallback(
     async (
@@ -270,13 +289,15 @@ export function AppSetupPage() {
               navigation={{
                 onBack: () => setStep(0),
                 onNext: () => setStep(2),
+                onUseCloudKey: handleUseCloudKey,
+                onSkipForNow: () => void handleSkipSetup(),
               }}
             />
           )}
 
           {step === 2 && (
             <StepAssistant
-              mode={{ chatMode, setChatMode }}
+              mode={{ chatMode, setChatMode, isOllamaOk }}
               local={{
                 selectedModel: selectedLocalModel,
                 setSelectedModel: setSelectedLocalModel,
@@ -303,6 +324,7 @@ export function AppSetupPage() {
             <StepReady
               config={{
                 chatMode,
+                isOllamaOk,
                 selectedLocalModel,
                 selectedProvider,
                 byokApiKey,

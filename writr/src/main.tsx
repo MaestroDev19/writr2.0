@@ -5,7 +5,7 @@ import { createHashRouter, Outlet, RouterProvider, redirect } from "react-router
 
 import { SettingsProvider } from "@/contexts/settings-context";
 import { refreshAuthSession } from "@/lib/http";
-import { commit, getManuscriptSnapshot } from "@/lib/manuscript-store";
+import { hydrateManuscript } from "@/lib/manuscript-store";
 import { queryClient, queryKeys } from "@/lib/query-client";
 import {
   currentWorkspaceStore,
@@ -46,12 +46,10 @@ async function rootLoader() {
   return redirect(setupFinished ? "/home" : "/setup");
 }
 async function hydrateWorkspaceSelection(): Promise<void> {
-  const snapshot = getManuscriptSnapshot();
   const saved = await currentWorkspaceStore.get();
-  commit({
-    ...snapshot,
-    activeBookId: saved.currentBookId,
-    activePageId: saved.currentPageId,
+  await hydrateManuscript({
+    currentBookId: saved.currentBookId,
+    currentPageId: saved.currentPageId,
   });
 }
 
@@ -167,6 +165,31 @@ const router = createHashRouter([
             Component: ForgotPassword,
           },
         ],
+      },
+      {
+        path: "write",
+        loader: () => redirect("/workspace/write"),
+        Component: BootFallback,
+      },
+      {
+        path: "write/:book/:page",
+        loader: ({ params }) =>
+          redirect(
+            params.book && params.page
+              ? `/workspace/write/${encodeURIComponent(params.book)}/${encodeURIComponent(params.page)}`
+              : "/workspace/write",
+          ),
+        Component: BootFallback,
+      },
+      {
+        path: "library",
+        loader: () => redirect("/workspace/library"),
+        Component: BootFallback,
+      },
+      {
+        path: "settings",
+        loader: () => redirect("/workspace/settings"),
+        Component: BootFallback,
       },
       {
         path: "*",

@@ -3,11 +3,13 @@ import {
   ArrowRightIcon,
   ChevronDownIcon,
   PlusIcon,
+  RefreshCwIcon,
   SearchIcon,
   UploadIcon,
 } from "lucide-react";
-import { useCallback } from "react";
 import * as v from "valibot";
+
+import { useCallback } from "react";
 
 import {
   SHARP_KBD,
@@ -38,42 +40,60 @@ import type { AiEngineConfig } from "@/types/agent";
 const AssistantModeSchema = v.picklist(["off", "local", "cloud"]);
 type AssistantMode = v.InferOutput<typeof AssistantModeSchema>;
 
-const MODE_SUMMARY: Readonly<Record<AssistantMode, string>> = {
-  off: "Assistant: Off",
-  local: "Assistant: Local",
-  cloud: "Assistant: Cloud",
-};
-
-function resolveAssistantMode(config: AiEngineConfig): AssistantMode {
-  return config.enabled === false ? "off" : config.activeMode;
-}
-
-function isLocalModelInstalled(modelName: string, installedModels: readonly string[]): boolean {
-  const target = modelName.trim().toLowerCase();
-  if (!target) return false;
-  return installedModels.some((name) => name === target || name.startsWith(`${target}:`));
-}
-
 function resolveAssistantStatus(
   mode: AssistantMode,
   isReady: boolean,
-): { statusLabel: string; dotClass: string } {
+  isOllamaUp: boolean,
+): { pillLabel: string; statusLabel: string; tooltip: string; dotClass: string } {
   if (mode === "off") {
-    return { statusLabel: "Off", dotClass: "bg-muted-foreground/50" };
+    return {
+      pillLabel: "Assistant · Off",
+      statusLabel: "Off",
+      tooltip: "Local vault active. Writing assistant is turned off.",
+      dotClass: "bg-muted-foreground",
+    };
+  }
+  if (mode === "local") {
+    if (isReady) {
+      return {
+        pillLabel: "Local · Ready",
+        statusLabel: "Ready",
+        tooltip: "Local vault active. Private local AI engine is running and ready.",
+        dotClass: "bg-sticker-green",
+      };
+    }
+    return {
+      pillLabel: isOllamaUp ? "Local · Model needed" : "Local · Offline",
+      statusLabel: isOllamaUp ? "Model needed" : "Offline",
+      tooltip: isOllamaUp
+        ? "Local vault active. Selected local model is not installed in Ollama."
+        : "Local vault active. Ollama is offline — click to check status or switch mode.",
+      dotClass: "bg-sticker-orange",
+    };
   }
   return isReady
-    ? { statusLabel: "Ready", dotClass: "bg-sticker-green" }
-    : { statusLabel: "Setup needed", dotClass: "bg-sticker-orange" };
+    ? {
+        pillLabel: "Cloud · Ready",
+        statusLabel: "Ready",
+        tooltip: "Local vault active. Cloud writing assistant is connected.",
+        dotClass: "bg-sticker-green",
+      }
+    : {
+        pillLabel: "Cloud · Setup",
+        statusLabel: "Setup needed",
+        tooltip: "Local vault active. Add a cloud API key in Settings to use Cloud mode.",
+        dotClass: "bg-sticker-orange",
+      };
 }
 
 /** 247studio bracketed shortcut label: [ CTRL 2 ] on Windows/Linux, [ ⌘2 ] on macOS */
 export function BracketShortcut({ keys }: { keys: readonly string[] }) {
   const label = formatBracketShortcut(keys, getDesktopPlatform());
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-[10px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase select-none">
-      <span className="text-foreground/35">[</span>
+    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase select-none">
+      <span aria-hidden="true">[</span>
       <span>{label}</span>
-      <span className="text-foreground/35">]</span>
+      <span aria-hidden="true">]</span>
     </span>
   );
 }
@@ -108,7 +128,7 @@ export function BookSwitcherMenu({
           type="button"
           onClick={onNewBook}
           className={cn(
-            "group flex w-full items-center justify-between gap-2 rounded-none border border-dashed border-foreground/20 px-3 py-2.5 text-left text-[13px] font-normal text-sidebar-foreground transition-colors duration-120 hover:border-primary/65 hover:bg-primary/[0.04]",
+            "group flex w-full items-center justify-between gap-2 rounded-md border border-dashed border-foreground/20 px-3 py-2.5 text-left text-[13px] font-normal text-sidebar-foreground transition-colors duration-120 hover:border-primary/65 hover:bg-primary/[0.04]",
             SIDEBAR_FOCUS_RING,
           )}
         >
@@ -136,7 +156,7 @@ export function BookSwitcherMenu({
               type="button"
               aria-label={`Active book: ${activeBook.title}. Switch book`}
               className={cn(
-                "group flex w-full items-center justify-between gap-2 rounded-none py-0.5 text-left transition-opacity duration-120 hover:opacity-75",
+                "group flex w-full items-center justify-between gap-2 rounded-sm py-0.5 text-left transition-opacity duration-120 hover:opacity-75",
                 SIDEBAR_FOCUS_RING,
               )}
             />
@@ -240,7 +260,7 @@ export function SidebarUtilityHeader({
               type="button"
               onClick={onGoHome}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-none px-0 text-[11px] leading-none font-medium tracking-[0.06em] text-sidebar-foreground uppercase transition-opacity duration-120 hover:opacity-70",
+                "inline-flex h-8 items-center gap-1.5 rounded-sm px-1 text-[11px] leading-none font-medium tracking-[0.06em] text-sidebar-foreground uppercase transition-opacity duration-120 hover:opacity-70",
                 SIDEBAR_FOCUS_RING,
               )}
             />
@@ -267,7 +287,7 @@ export function SidebarUtilityHeader({
                   aria-label="Import chapter into book"
                   onClick={onImportChapter}
                   className={cn(
-                    "relative size-8 rounded-none text-muted-foreground after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-sidebar-foreground active:bg-foreground/[0.1]",
+                    "relative size-8 rounded-sm text-muted-foreground after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-sidebar-foreground active:bg-foreground/[0.1]",
                     SIDEBAR_FOCUS_RING,
                   )}
                 />
@@ -289,7 +309,7 @@ export function SidebarUtilityHeader({
                 aria-label="Search drafts and canon"
                 onClick={onOpenSearch}
                 className={cn(
-                  "relative size-8 rounded-none text-muted-foreground after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-sidebar-foreground active:bg-foreground/[0.1]",
+                  "relative size-8 rounded-sm text-muted-foreground after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-sidebar-foreground active:bg-foreground/[0.1]",
                   SIDEBAR_FOCUS_RING,
                 )}
               />
@@ -307,8 +327,26 @@ export function SidebarUtilityHeader({
   );
 }
 
+function resolveAssistantMode(config: AiEngineConfig): AssistantMode {
+  return config.enabled === false ? "off" : config.activeMode;
+}
+
+function isLocalModelInstalled(modelName: string, installedModels: readonly string[]): boolean {
+  const target = modelName.trim().toLowerCase();
+  if (!target) return false;
+  return installedModels.some((name) => name === target || name.startsWith(`${target}:`));
+}
+
 export function SidebarAssistantMenu() {
-  const { aiSettings, isAiLoaded, isOllamaUp, ollamaStatus, saveAi } = useSettings();
+  const {
+    aiSettings,
+    isAiLoaded,
+    isOllamaUp,
+    isCheckingOllama,
+    ollamaStatus,
+    refetchOllama,
+    saveAi,
+  } = useSettings();
   const mode = resolveAssistantMode(aiSettings);
 
   const localReady =
@@ -316,7 +354,11 @@ export function SidebarAssistantMenu() {
   const cloudReady =
     isAiLoaded && aiSettings.cloud.hasApiKey && aiSettings.cloud.model.trim().length > 0;
   const isReady = mode === "local" ? localReady : cloudReady;
-  const { statusLabel, dotClass } = resolveAssistantStatus(mode, isReady);
+  const { pillLabel, statusLabel, tooltip, dotClass } = resolveAssistantStatus(
+    mode,
+    isReady,
+    isOllamaUp,
+  );
 
   const handleModeChange = useCallback(
     (nextValue: unknown) => {
@@ -332,52 +374,60 @@ export function SidebarAssistantMenu() {
   );
 
   return (
-    <div className="flex shrink-0 items-center gap-2 text-[11px] text-muted-foreground">
-      <span className="hidden items-center gap-1.5 sm:inline-flex">
-        <span className="size-1.5 shrink-0 rounded-full bg-sticker-green" aria-hidden="true" />
-        <span className="text-foreground">Local vault</span>
-      </span>
-
-      <span aria-hidden="true" className="hidden h-3 w-px bg-foreground/12 sm:block" />
-
+    <div className="flex shrink-0 items-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="relative h-7 rounded-none border border-foreground/12 bg-transparent px-2 text-[11px] font-medium text-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.07] active:bg-foreground/[0.12] aria-expanded:bg-foreground/[0.1] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-            />
-          }
-        >
-          <span className={cn("size-1.5 shrink-0 rounded-full", dotClass)} aria-hidden="true" />
-          <span>{MODE_SUMMARY[mode]}</span>
-        </DropdownMenuTrigger>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    aria-label={`${pillLabel}. ${tooltip}`}
+                    className="relative h-8 gap-1.5 rounded-md border border-foreground/12 bg-transparent px-2.5 text-xs font-medium text-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.07] active:bg-foreground/[0.12] aria-expanded:bg-foreground/[0.1] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  />
+                }
+              />
+            }
+          >
+            <span className={cn("size-2 shrink-0 rounded-full", dotClass)} aria-hidden="true" />
+            <span>{pillLabel}</span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{tooltip}</TooltipContent>
+        </Tooltip>
 
         <DropdownMenuContent
           align="end"
           side="bottom"
           sideOffset={6}
-          className={cn("w-56 p-1.5", SHARP_MENU_CONTENT)}
+          className={cn("w-60 p-1.5", SHARP_MENU_CONTENT)}
         >
           <DropdownMenuGroup>
             <DropdownMenuLabel className="flex items-center justify-between gap-2 px-2 py-1.5">
               <span className="text-[10px] font-medium tracking-[0.08em] text-foreground uppercase">
-                Assistant
+                Writing assistant
               </span>
               <span className="flex items-center gap-1.5 text-[10px] font-normal tracking-[0.06em] text-muted-foreground uppercase">
                 <span className={cn("size-1.5 rounded-full", dotClass)} aria-hidden="true" />
                 {statusLabel}
               </span>
             </DropdownMenuLabel>
+            <div className="flex items-center gap-1.5 px-2 pb-1.5 text-[11px] text-muted-foreground">
+              <span
+                className="size-1.5 shrink-0 rounded-full bg-sticker-green"
+                aria-hidden="true"
+              />
+              <span>Local vault active</span>
+            </div>
             <DropdownMenuSeparator className="my-1" />
             <DropdownMenuRadioGroup value={mode} onValueChange={handleModeChange}>
               {(
                 [
-                  { value: "off", label: "Off" },
-                  { value: "local", label: "Local" },
-                  { value: "cloud", label: "Cloud" },
+                  { value: "off", label: "Off (Human written)" },
+                  { value: "local", label: "Local (Ollama)" },
+                  { value: "cloud", label: "Cloud (API key)" },
                 ] as const
               ).map((option) => {
                 const isSelected = mode === option.value;
@@ -385,6 +435,7 @@ export function SidebarAssistantMenu() {
                   <DropdownMenuRadioItem
                     key={option.value}
                     value={option.value}
+                    closeOnClick
                     className={cn(
                       SHARP_MENU_ITEM,
                       "pe-2 [&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden",
@@ -408,13 +459,27 @@ export function SidebarAssistantMenu() {
                 );
               })}
             </DropdownMenuRadioGroup>
+            {mode === "local" && (
+              <>
+                <DropdownMenuSeparator className="my-1" />
+                <DropdownMenuItem
+                  className={cn(SHARP_MENU_ITEM, "justify-between text-foreground")}
+                  onClick={refetchOllama}
+                >
+                  <span>{isCheckingOllama ? "Checking Ollama..." : "Check local engine"}</span>
+                  <RefreshCwIcon
+                    className={cn(
+                      "ms-auto size-3.5 text-muted-foreground",
+                      isCheckingOllama && "animate-spin",
+                    )}
+                    aria-hidden="true"
+                  />
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <span className="hidden tracking-[0.019em] text-muted-foreground lg:inline">
-        {mode === "off" ? "Human Written" : "AI-assisted"}
-      </span>
     </div>
   );
 }

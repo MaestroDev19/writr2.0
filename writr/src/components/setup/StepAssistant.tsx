@@ -7,6 +7,7 @@ import {
   Laptop,
   RefreshCw,
 } from "lucide-react";
+import { useCallback } from "react";
 import type * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -20,6 +21,7 @@ export interface StepAssistantProps {
   mode: {
     chatMode: "local" | "byok";
     setChatMode: (mode: "local" | "byok") => void;
+    isOllamaOk: boolean;
   };
   local: {
     selectedModel: string;
@@ -42,8 +44,20 @@ export interface StepAssistantProps {
   };
 }
 
+function canAdvanceAssistantStep(
+  pullingLocal: boolean,
+  chatMode: "local" | "byok",
+  isOllamaOk: boolean,
+  localInstalled: boolean,
+  byokApiKey: string,
+): boolean {
+  if (pullingLocal) return false;
+  if (chatMode === "local") return isOllamaOk && localInstalled;
+  return byokApiKey.trim().length > 0;
+}
+
 export function StepAssistant({ mode, local, byok, navigation }: StepAssistantProps) {
-  const { chatMode, setChatMode } = mode;
+  const { chatMode, setChatMode, isOllamaOk } = mode;
   const {
     selectedModel,
     setSelectedModel,
@@ -61,18 +75,28 @@ export function StepAssistant({ mode, local, byok, navigation }: StepAssistantPr
   } = byok;
 
   const activeProvider = PROVIDERS.find((p) => p.id === selectedProvider);
+  const canContinue = canAdvanceAssistantStep(
+    pullingLocal,
+    chatMode,
+    isOllamaOk,
+    localInstalled,
+    byokApiKey,
+  );
 
-  const handleSelectLocalMode = () => {
+  const handleSelectLocalMode = useCallback(() => {
     if (!pullingLocal) setChatMode("local");
-  };
+  }, [pullingLocal, setChatMode]);
 
-  const handleSelectByokMode = () => {
+  const handleSelectByokMode = useCallback(() => {
     if (!pullingLocal) setChatMode("byok");
-  };
+  }, [pullingLocal, setChatMode]);
 
-  const handleApiKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setByokApiKey(e.target.value);
-  };
+  const handleApiKeyChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setByokApiKey(e.target.value);
+    },
+    [setByokApiKey],
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,54 +105,61 @@ export function StepAssistant({ mode, local, byok, navigation }: StepAssistantPr
           <Bot className="size-5" />
         </span>
         <div>
-          <h2 className="font-heading text-lg font-bold tracking-tight text-foreground">
-            Writing Assistant
-          </h2>
-          <p className="text-xs text-muted-foreground">
+          <h1 className="font-heading text-xl font-bold tracking-tight text-foreground">
+            Writing assistant
+          </h1>
+          <p className="text-sm text-muted-foreground">
             Helps you draft, refine dialogue, and brainstorm scenes.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 rounded-lg border border-border/80 bg-muted/40 p-1 text-xs dark:border-white/5">
+      <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1 text-sm">
         <button
           type="button"
           disabled={pullingLocal}
           onClick={handleSelectLocalMode}
-          className={`flex items-center justify-center gap-2 rounded-md py-2 font-medium transition-colors ${
+          className={`flex min-h-10 items-center justify-center gap-2 rounded-md px-2 py-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             pullingLocal ? "opacity-50 cursor-not-allowed" : ""
           } ${
             chatMode === "local"
-              ? "bg-white text-foreground shadow-xs dark:bg-[#282828]"
+              ? "bg-card text-foreground shadow-xs"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Laptop className="size-3.5" />
-          <span>Run Offline (Free & Private)</span>
+          <Laptop className="size-4 shrink-0" aria-hidden="true" />
+          <span>Run offline</span>
         </button>
         <button
           type="button"
           disabled={pullingLocal}
           onClick={handleSelectByokMode}
-          className={`flex items-center justify-center gap-2 rounded-md py-2 font-medium transition-colors ${
+          className={`flex min-h-10 items-center justify-center gap-2 rounded-md px-2 py-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             pullingLocal ? "opacity-50 cursor-not-allowed" : ""
           } ${
             chatMode === "byok"
-              ? "bg-white text-foreground shadow-xs dark:bg-[#282828]"
+              ? "bg-card text-foreground shadow-xs"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <KeyRound className="size-3.5" />
-          <span>Use Cloud AI (Personal Key)</span>
+          <KeyRound className="size-4 shrink-0" aria-hidden="true" />
+          <span>Use cloud API key</span>
         </button>
       </div>
 
       {chatMode === "local" && (
         <div className="flex flex-col gap-4">
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Runs 100% on your laptop. No monthly fees, completely private. You can change models
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Runs 100% on your computer. No monthly fees, completely private. You can change models
             anytime in Settings.
           </p>
+
+          {!isOllamaOk && (
+            <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3.5 text-sm text-muted-foreground">
+              Ollama is currently offline. Start Ollama on the previous step to download a local
+              model, or switch to <strong className="text-foreground">Use cloud API key</strong>.
+            </div>
+          )}
 
           <div className="flex flex-col gap-2.5">
             {LOCAL_TIERS.map((tier) => (
@@ -152,8 +183,8 @@ export function StepAssistant({ mode, local, byok, navigation }: StepAssistantPr
                   size="sm"
                   type="button"
                   onClick={startPullLocal}
-                  disabled={pullingLocal}
-                  className="h-7 text-xs rounded-md shadow-xs gap-1.5"
+                  disabled={pullingLocal || !isOllamaOk}
+                  className="min-h-9 gap-1.5 rounded-md text-xs shadow-xs"
                 >
                   {pullingLocal ? (
                     <>
@@ -212,35 +243,31 @@ export function StepAssistant({ mode, local, byok, navigation }: StepAssistantPr
               placeholder={activeProvider?.keyPlaceholder}
               value={byokApiKey}
               onChange={handleApiKeyChange}
-              className="h-9 rounded-md border-border/80 bg-background/50 px-3 font-mono text-xs placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
+              className="min-h-10 rounded-md border-border bg-background/50 px-3 font-mono text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
             />
-            <FieldDescription className="text-[11px] text-muted-foreground">
+            <FieldDescription className="text-xs text-muted-foreground">
               Keys are saved in local encrypted storage. No tracking.
             </FieldDescription>
           </Field>
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-3 border-t border-border/50">
+      <div className="flex items-center justify-between border-t border-border/50 pt-4">
         <Button
           variant="ghost"
           onClick={navigation.onBack}
           disabled={pullingLocal}
-          className="gap-1.5 text-xs"
+          className="min-h-11 gap-1.5 text-sm"
         >
-          <ArrowLeft className="size-3.5" /> Back
+          <ArrowLeft className="size-4" aria-hidden="true" /> Back
         </Button>
         <Button
           onClick={navigation.onNext}
-          disabled={
-            pullingLocal ||
-            (chatMode === "local" && !localInstalled) ||
-            (chatMode === "byok" && !byokApiKey.trim())
-          }
-          className="gap-2 h-9 rounded-md text-xs font-medium"
+          disabled={!canContinue}
+          className="min-h-11 gap-2 rounded-md px-4 text-sm font-medium"
         >
-          Review Setup
-          <ArrowRight className="size-3.5" />
+          Review setup
+          <ArrowRight className="size-4" aria-hidden="true" />
         </Button>
       </div>
     </div>

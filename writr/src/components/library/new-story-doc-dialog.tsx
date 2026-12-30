@@ -52,7 +52,7 @@ const MODE_TABS: readonly { value: CreationMode; label: string }[] = [
 ];
 
 const SEGMENTED_TAB_CLASS =
-  "h-full flex-1 gap-1.5 rounded-none px-2 text-[11px] font-medium tracking-[0.06em] uppercase text-muted-foreground shadow-none ring-0 transition-colors duration-120 hover:text-foreground aria-pressed:border aria-pressed:border-foreground/15 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-none aria-pressed:ring-0 data-pressed:border data-pressed:border-foreground/15 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-none data-pressed:ring-0";
+  "h-full flex-1 gap-1.5 rounded-sm px-2 text-[11px] font-medium tracking-[0.06em] uppercase text-muted-foreground shadow-none ring-0 transition-colors duration-120 hover:text-foreground aria-pressed:border aria-pressed:border-foreground/15 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:ring-0 data-pressed:border data-pressed:border-foreground/15 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-xs data-pressed:ring-0";
 
 interface DialogBodyProps {
   onClose: () => void;
@@ -200,7 +200,7 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
           value={modeValues}
           onValueChange={handleModeGroupChange}
           spacing={1}
-          className="h-10 w-full items-stretch rounded-none border border-foreground/12 bg-muted p-1"
+          className="h-10 w-full items-stretch rounded-lg border border-foreground/12 bg-muted p-1"
         >
           {MODE_TABS.map((tab) => (
             <ToggleGroupItem key={tab.value} value={tab.value} className={SEGMENTED_TAB_CLASS}>
@@ -214,7 +214,7 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
           ))}
         </ToggleGroup>
 
-        <div className="flex flex-col gap-4 rounded-none border border-foreground/12 bg-muted/50 p-4">
+        <div className="flex flex-col gap-4 rounded-xl border border-foreground/12 bg-muted/50 p-4">
           {mode !== "extract" && (
             <Field orientation="horizontal" className="items-center justify-between gap-4">
               <div className="flex flex-col gap-0.5">
@@ -228,14 +228,14 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
               <Select value={category} onValueChange={handleCategoryChange}>
                 <SelectTrigger
                   id="new-doc-category"
-                  className="h-9 w-36 rounded-none border-foreground/12 bg-card text-[13px] shadow-none"
+                  className="h-9 w-36 rounded-md border-foreground/12 bg-card text-[13px] shadow-none"
                 >
                   <SelectValue>{LIBRARY_CATEGORY_LABELS[category]}</SelectValue>
                 </SelectTrigger>
-                <SelectContent align="end" className="rounded-none">
+                <SelectContent align="end" className="rounded-lg">
                   <SelectGroup>
                     {CATEGORY_OPTIONS.map(([val, label]) => (
-                      <SelectItem key={val} value={val} className="rounded-none">
+                      <SelectItem key={val} value={val} className="rounded-xs">
                         {label}
                       </SelectItem>
                     ))}
@@ -288,7 +288,7 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
             render={
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded-none px-1 py-1 text-[11px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-[11px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               />
             }
           >
@@ -300,7 +300,7 @@ function NewStoryDocDialogBody({ onClose, onSaveEntries }: DialogBodyProps) {
             type="button"
             size="sm"
             onClick={handleSave}
-            className="h-9 gap-1.5 rounded-none px-4 text-[11px] font-medium tracking-[0.06em] uppercase shadow-none"
+            className="h-9 gap-1.5 rounded-md px-4 text-[11px] font-medium tracking-[0.06em] uppercase shadow-xs"
           >
             <span>{saveButtonLabel}</span>
             <ArrowRightIcon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -326,7 +326,7 @@ export function NewStoryDocDialog({ open, onOpenChange, onSaveEntries }: NewStor
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-none border border-foreground/12 bg-canvas p-0 shadow-none ring-0 sm:max-w-xl"
+        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-2xl border border-foreground/12 bg-canvas p-0 shadow-lg ring-0 sm:max-w-xl"
       >
         <NewStoryDocDialogBody
           key={open ? "open" : "closed"}

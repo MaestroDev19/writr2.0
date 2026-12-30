@@ -63,10 +63,10 @@ function NewProjectFormBody({ onCancel, onCreated, onImportInstead }: NewProject
   );
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-5">
       <FieldGroup className="gap-4">
-        <Field data-invalid={Boolean(titleError)} className="gap-1.5">
-          <FieldLabel htmlFor="new-project-title" className="text-xs font-medium text-foreground">
+        <Field data-invalid={Boolean(titleError)} className="min-w-0 gap-1.5">
+          <FieldLabel htmlFor="new-project-title" className="text-sm font-medium text-foreground">
             Project title
           </FieldLabel>
           <Input
@@ -77,16 +77,16 @@ function NewProjectFormBody({ onCancel, onCreated, onImportInstead }: NewProject
             onChange={handleTitleChange}
             placeholder="Mara Chronicles Ravel"
             aria-invalid={Boolean(titleError)}
-            className="h-10 rounded-none border-foreground/15 bg-background px-3 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 rounded-md border-foreground/15 bg-background px-3 text-sm shadow-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35"
           />
-          <FieldDescription className="text-[11px] text-muted-foreground">
+          <FieldDescription className="text-xs text-muted-foreground">
             You can rename this book anytime from the workspace sidebar.
           </FieldDescription>
-          {titleError && <FieldError className="text-[11px]">{titleError}</FieldError>}
+          {titleError && <FieldError className="text-xs">{titleError}</FieldError>}
         </Field>
 
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor="new-project-chapter" className="text-xs font-medium text-foreground">
+        <Field className="min-w-0 gap-1.5">
+          <FieldLabel htmlFor="new-project-chapter" className="text-sm font-medium text-foreground">
             Opening chapter
           </FieldLabel>
           <Input
@@ -95,23 +95,23 @@ function NewProjectFormBody({ onCancel, onCreated, onImportInstead }: NewProject
             value={openingChapterTitle}
             onChange={handleChapterChange}
             placeholder="Chapter 1"
-            className="h-10 rounded-none border-foreground/15 bg-background px-3 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 rounded-md border-foreground/15 bg-background px-3 text-sm shadow-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35"
           />
-          <FieldDescription className="text-[11px] text-muted-foreground">
+          <FieldDescription className="text-xs text-muted-foreground">
             Opens immediately in the writing canvas once created.
           </FieldDescription>
         </Field>
       </FieldGroup>
 
-      <DialogFooter className="flex-col gap-2 border-t border-foreground/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <DialogFooter className="flex-col gap-3 border-t border-foreground/10 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <Button
           type="button"
           variant="ghost"
           onClick={onImportInstead}
-          className="h-10 justify-start rounded-none px-2.5 text-xs font-normal text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
+          className="h-10 justify-start rounded-md px-2 text-xs font-normal text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
         >
           <UploadIcon data-icon="inline-start" aria-hidden="true" />
-          <span>Import .docx / .md / .txt instead</span>
+          <span>Import draft instead</span>
         </Button>
 
         <div className="flex items-center justify-end gap-2">
@@ -119,12 +119,12 @@ function NewProjectFormBody({ onCancel, onCreated, onImportInstead }: NewProject
             type="button"
             variant="outline"
             onClick={onCancel}
-            className="h-10 rounded-none border-foreground/15 px-4 text-xs shadow-none"
+            className="h-10 rounded-md border-foreground/15 px-4 text-sm shadow-none"
           >
             Cancel
           </Button>
-          <Button type="submit" className="h-10 rounded-none px-4 text-xs font-medium shadow-none">
-            <span>Create & write</span>
+          <Button type="submit" className="h-10 rounded-md px-4 text-sm font-medium shadow-xs">
+            <span>Create &amp; write</span>
             <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
           </Button>
         </div>
@@ -152,17 +152,17 @@ export function NewProjectDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-md gap-5 rounded-none border border-foreground/12 bg-card p-6 shadow-none ring-0 sm:max-w-md"
+        className="max-w-lg gap-5 rounded-2xl border border-foreground/12 bg-card p-6 shadow-lg ring-0 sm:max-w-lg"
       >
-        <div className="flex items-start justify-between gap-4">
-          <DialogHeader className="gap-1">
+        <div className="flex min-w-0 items-start justify-between gap-4">
+          <DialogHeader className="min-w-0 gap-1">
             <span className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase select-none">
               New project
             </span>
             <DialogTitle className="text-[20px] leading-snug font-normal tracking-tight text-foreground">
               Start a new manuscript
             </DialogTitle>
-            <DialogDescription className="text-[12px] text-muted-foreground">
+            <DialogDescription className="text-sm text-muted-foreground">
               Create a local book and jump straight into its opening chapter.
             </DialogDescription>
           </DialogHeader>
@@ -171,7 +171,7 @@ export function NewProjectDialog({
             type="button"
             onClick={handleClose}
             aria-label="Close new project dialog"
-            className="mt-0.5 shrink-0 rounded-none py-0.5 transition-opacity duration-120 hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-sm px-1.5 py-1 transition-opacity duration-120 hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
           >
             <BracketShortcut keys={["Esc"]} />
           </button>

@@ -1,6 +1,8 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
+use tauri::Manager;
+
 pub mod db;
 pub mod notes;
 pub mod retrieval;
@@ -48,10 +50,23 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| window_chrome::configure_main_window(app).map_err(Into::into))
+        .setup(|app| {
+            let db_path = app.path().app_data_dir()?.join("writr.db");
+            let sessions = app.state::<db::DbSessionManager>();
+            sessions
+                .open_session(db_path, db::DbPoolConfig::default())
+                .map_err(Box::<dyn std::error::Error>::from)?;
+            window_chrome::configure_main_window(app).map_err(Into::into)
+        })
         .invoke_handler(tauri::generate_handler![
             web_fetch::fetch_web_html,
-            retrieval::command::reindex_document
+            retrieval::command::reindex_document,
+            db::manuscript::db_load_manuscript,
+            db::manuscript::db_upsert_book,
+            db::manuscript::db_delete_book,
+            db::manuscript::db_upsert_page,
+            db::manuscript::db_delete_page,
+            db::manuscript::db_reorder_pages
         ])
         .run(tauri::generate_context!());
     if let Err(err) = run_result {

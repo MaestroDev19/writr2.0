@@ -8,6 +8,7 @@ import {
   PanelLeftOpenIcon,
   Settings2Icon,
 } from "lucide-react";
+
 import { useCallback } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -92,7 +93,7 @@ export function WindowTitlebar({
                 aria-controls="workspace-sidebar"
                 onClick={onToggleSidebar}
                 className={cn(
-                  "relative size-7 rounded-none transition-colors after:absolute after:-inset-1.5 after:content-['']",
+                  "relative size-8 rounded-sm transition-colors after:absolute after:-inset-1.5 after:content-['']",
                   sidebarOpen ? "bg-foreground/[0.1] text-foreground" : "text-muted-foreground",
                 )}
               />
@@ -124,7 +125,7 @@ export function WindowTitlebar({
                   focusableWhenDisabled
                   aria-label="Go back"
                   onClick={handleBack}
-                  className="relative size-7 rounded-md text-muted-foreground after:absolute after:-inset-1 after:content-['']"
+                  className="relative size-8 rounded-md text-muted-foreground after:absolute after:-inset-1.5 after:content-['']"
                 />
               }
             >
@@ -147,7 +148,7 @@ export function WindowTitlebar({
                   focusableWhenDisabled
                   aria-label="Go forward"
                   onClick={handleForward}
-                  className="relative size-7 rounded-md text-muted-foreground after:absolute after:-inset-1 after:content-['']"
+                  className="relative size-8 rounded-md text-muted-foreground after:absolute after:-inset-1.5 after:content-['']"
                 />
               }
             >

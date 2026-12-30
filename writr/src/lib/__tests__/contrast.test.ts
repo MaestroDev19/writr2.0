@@ -61,6 +61,10 @@ const REQUIRED_TEXT_PAIRS: readonly (readonly [string, string])[] = [
   ["--ink-faint", "--muted"],
   ["--primary-foreground", "--primary"],
   ["--primary-foreground", "--primary-active"],
+  ["--primary-text", "--card"],
+  ["--primary-text", "--canvas"],
+  ["--destructive", "--card"],
+  ["--destructive", "--canvas"],
   ["--sidebar-foreground", "--sidebar"],
   ["--sidebar-primary-foreground", "--sidebar-primary"],
 ];

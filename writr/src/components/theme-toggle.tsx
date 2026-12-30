@@ -1,5 +1,5 @@
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import * as v from "valibot";
 
 import { Button } from "@/components/ui/button";
@@ -31,11 +31,13 @@ interface ThemeToggleProps {
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { preference, resolved } = useThemePreference();
+  const [open, setOpen] = useState(false);
 
   const handleValueChange = useCallback((nextValue: unknown) => {
     const parsed = v.safeParse(ThemePreferenceSchema, nextValue);
     if (parsed.success) {
       setThemePreference(parsed.output);
+      setOpen(false);
     }
   }, []);
 
@@ -43,7 +45,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
   const triggerLabel = `Theme: ${currentLabel}`;
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <Tooltip>
         <TooltipTrigger
           render={
@@ -74,15 +76,15 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
 
       <DropdownMenuContent align="end" sideOffset={6} className="w-36">
         <DropdownMenuRadioGroup value={preference} onValueChange={handleValueChange}>
-          <DropdownMenuRadioItem value="system">
+          <DropdownMenuRadioItem value="system" closeOnClick>
             <MonitorIcon aria-hidden="true" />
             <span>System</span>
           </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="light">
+          <DropdownMenuRadioItem value="light" closeOnClick>
             <SunIcon aria-hidden="true" />
             <span>Light</span>
           </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark">
+          <DropdownMenuRadioItem value="dark" closeOnClick>
             <MoonIcon aria-hidden="true" />
             <span>Dark</span>
           </DropdownMenuRadioItem>

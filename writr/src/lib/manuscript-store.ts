@@ -1,7 +1,16 @@
 import { useSyncExternalStore } from "react";
 import * as v from "valibot";
 
+import {
+  loadManuscriptFromDb,
+  persistBook,
+  persistPage,
+  persistPageOrder,
+  removeBookFromDb,
+  removePageFromDb,
+} from "@/lib/manuscript-db";
 import { type DocumentReindexer, documentReindexer } from "@/lib/reindex";
+import { getStoredAccessToken, parseOwnerIdFromToken } from "@/lib/store";
 import { nowIso } from "@/lib/utils";
 import {
   type Book,
@@ -44,6 +53,53 @@ type StoreListener = () => void;
 
 const listeners = new Set<StoreListener>();
 let snapshot: ManuscriptSnapshot = EMPTY_SNAPSHOT;
+let activeOwnerId = LOCAL_OWNER_ID;
+let hydratedOwnerId: string | null = null;
+let writeQueue: Promise<void> = Promise.resolve();
+
+function enqueuePersist(task: () => Promise<void>, label: string): void {
+  writeQueue = writeQueue.then(task).catch((error: unknown) => {
+    console.error(`[manuscript-db] ${label} failed:`, error);
+  });
+}
+
+export async function flushManuscriptWrites(): Promise<void> {
+  await writeQueue;
+}
+
+export async function hydrateManuscript(
+  selection?: { currentBookId: string | null; currentPageId: string | null },
+): Promise<void> {
+  const token = await getStoredAccessToken();
+  const ownerId = parseOwnerIdFromToken(token) ?? LOCAL_OWNER_ID;
+  activeOwnerId = ownerId;
+
+  await writeQueue;
+
+  // Already hydrated for this owner in this session: keep live state intact.
+  if (hydratedOwnerId === ownerId) {
+    return;
+  }
+
+  const loaded = await loadManuscriptFromDb(ownerId);
+  hydratedOwnerId = ownerId;
+
+  const selectedBook =
+    selection?.currentBookId && loaded.books.some((b) => b.id === selection.currentBookId)
+      ? selection.currentBookId
+      : (loaded.books[0]?.id ?? null);
+  const selectedPage =
+    selection?.currentPageId && loaded.pages.some((p) => p.id === selection.currentPageId)
+      ? selection.currentPageId
+      : null;
+
+  commit({
+    books: loaded.books,
+    pages: loaded.pages,
+    activeBookId: selectedBook,
+    activePageId: selectedPage,
+  });
+}
 
 export function commit(next: ManuscriptSnapshot): void {
   snapshot = next;
@@ -143,10 +199,24 @@ export function recentlyEdited(pages: readonly Page[], limit = RECENT_LIMIT): Pa
 }
 
 export function addBook(title: string): Book {
-  const book = createBook({ title, ownerId: LOCAL_OWNER_ID });
+  const book = createBook({ title, ownerId: activeOwnerId });
   commit({ ...snapshot, books: [...snapshot.books, book], activeBookId: book.id });
-
+  enqueuePersist(() => persistBook(book), "upsert book");
   return book;
+}
+
+export function deleteBook(bookId: string): void {
+  const target = snapshot.books.find((book) => book.id === bookId);
+  if (!target) return;
+  const books = snapshot.books.filter((book) => book.id !== bookId);
+  const pages = snapshot.pages.filter((page) => page.bookId !== bookId);
+  const activeBookId = snapshot.activeBookId === bookId ? (books[0]?.id ?? null) : snapshot.activeBookId;
+  const activePageId =
+    snapshot.activePageId && pages.some((page) => page.id === snapshot.activePageId)
+      ? snapshot.activePageId
+      : null;
+  commit({ books, pages, activeBookId, activePageId });
+  enqueuePersist(() => removeBookFromDb(target.ownerId, bookId), "delete book");
 }
 
 function resolveActiveBook(): Book {
@@ -157,8 +227,9 @@ function resolveActiveBook(): Book {
 export function addChapter(title: string, content = ""): Page {
   const book = resolveActiveBook();
   const siblings = chaptersOf(snapshot.pages, book.id);
-  const page = createPage({ title, ownerId: LOCAL_OWNER_ID, bookId: book.id }, siblings, content);
+  const page = createPage({ title, ownerId: book.ownerId, bookId: book.id }, siblings, content);
   commit({ ...snapshot, pages: [...snapshot.pages, page] });
+  enqueuePersist(() => persistPage(page), "insert chapter");
   return page;
 }
 
@@ -182,19 +253,25 @@ export function reorderChapters(bookId: string, orderedPageIds: readonly string[
     changed = true;
     return { ...page, position: nextPos };
   });
-  if (changed) commit({ ...snapshot, pages });
+  if (changed) {
+    commit({ ...snapshot, pages });
+    const ownerId = snapshot.books.find((b) => b.id === bookId)?.ownerId ?? activeOwnerId;
+    enqueuePersist(() => persistPageOrder(ownerId, bookId, orderedPageIds), "reorder chapters");
+  }
 }
 
-export function renameChapter(pageId: string, rawTitle: string): void {
+export function renameChapter(rawPageId: string, rawTitle: string): Page | null {
+  const pageId = v.parse(ChapterIdSchema, rawPageId);
   const title = v.parse(ChapterTitleSchema, rawTitle);
-  const now = nowIso();
-  let changed = false;
-  const pages = snapshot.pages.map((page) => {
-    if (page.id !== pageId || page.title === title) return page;
-    changed = true;
-    return { ...page, title, updatedAt: now };
-  });
-  if (changed) commit({ ...snapshot, pages });
+  const existing = snapshot.pages.find((page) => page.id === pageId);
+  if (!existing) return null;
+  if (existing.title === title) return existing;
+
+  const updated: Page = { ...existing, id: existing.id, title, updatedAt: nowIso() };
+  const pages = snapshot.pages.map((page) => (page.id === pageId ? updated : page));
+  commit({ ...snapshot, pages });
+  enqueuePersist(() => persistPage(updated), "rename chapter");
+  return updated;
 }
 
 export function saveChapterContent(
@@ -211,6 +288,7 @@ export function saveChapterContent(
   const updated: Page = { ...existing, content, updatedAt: nowIso() };
   const pages = snapshot.pages.map((page) => (page.id === pageId ? updated : page));
   commit({ ...snapshot, pages });
+  enqueuePersist(() => persistPage(updated), "save chapter content");
   reindexer.schedule(updated);
   return updated;
 }
@@ -230,18 +308,29 @@ export function deleteChapter(
     return pos === undefined ? page : { ...page, position: pos };
   });
   commit({ ...snapshot, pages });
+  enqueuePersist(() => removePageFromDb(target.ownerId, pageId), "delete chapter");
+  if (siblingIds.length > 0) {
+    enqueuePersist(
+      () => persistPageOrder(target.ownerId, target.bookId, siblingIds),
+      "reindex positions",
+    );
+  }
 }
 
 export function toggleChapterSummarized(pageId: string): void {
   const now = nowIso();
-  let changed = false;
+  let updatedPage: Page | null = null;
   const pages = snapshot.pages.map((page) => {
     if (page.id !== pageId) return page;
-    changed = true;
     const nextSummary = isSummarized(page) ? "" : "Summarized";
-    return { ...page, summary: nextSummary, updatedAt: now };
+    updatedPage = { ...page, summary: nextSummary, updatedAt: now };
+    return updatedPage;
   });
-  if (changed) commit({ ...snapshot, pages });
+  if (updatedPage) {
+    const saved = updatedPage;
+    commit({ ...snapshot, pages });
+    enqueuePersist(() => persistPage(saved), "toggle chapter summary");
+  }
 }
 
 export function getManuscriptSnapshot(): ManuscriptSnapshot {
@@ -263,4 +352,7 @@ export function useManuscript(): ManuscriptSnapshot {
 export function resetManuscriptForTests(): void {
   listeners.clear();
   snapshot = EMPTY_SNAPSHOT;
+  activeOwnerId = LOCAL_OWNER_ID;
+  hydratedOwnerId = null;
+  writeQueue = Promise.resolve();
 }

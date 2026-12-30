@@ -14,8 +14,7 @@ import {
 import type { AiEngineConfig } from "@/types/agent";
 
 const SETTINGS_STALE_MS = 1000 * 60 * 5;
-const OLLAMA_STATUS_STALE_MS = 5_000;
-const OLLAMA_STATUS_POLL_MS = 10_000;
+const OLLAMA_STATUS_STALE_MS = 15_000;
 
 export interface SettingsContextValue {
   aiSettings: AiEngineConfig;
@@ -25,6 +24,8 @@ export interface SettingsContextValue {
   isExportPathLoading: boolean;
   ollamaStatus: OllamaStatus | undefined;
   isOllamaUp: boolean;
+  isCheckingOllama: boolean;
+  refetchOllama: () => void;
   isSavingAi: boolean;
   isSavingExportPath: boolean;
   saveAi: (next: AiEngineConfig) => void;
@@ -75,17 +76,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   });
 
   const aiSettings = aiQuery.data ?? DEFAULT_AI_SETTINGS;
-  const isAssistantEnabled = aiSettings.enabled !== false;
-  const isLocalMode = isAssistantEnabled && aiSettings.activeMode === "local";
 
+  // Read cached Ollama status without global background polling;
+  // Step 2 (Setup), Settings Advanced, or explicit user refresh triggers checks.
   const ollamaQuery = useQuery({
     queryKey: queryKeys.ollama.status(aiSettings.ollama.baseUrl),
     queryFn: ({ signal }) => checkOllamaStatus(aiSettings.ollama.baseUrl, signal),
-    enabled: isLocalMode,
+    enabled: false,
     staleTime: OLLAMA_STATUS_STALE_MS,
-    refetchInterval: OLLAMA_STATUS_POLL_MS,
     retry: false,
   });
+
+  const refetchOllama = useCallback(() => {
+    void ollamaQuery.refetch();
+  }, [ollamaQuery]);
 
   const aiMutation = useAiSettingsMutation();
   const exportPathMutation = useExportPathMutation();
@@ -119,6 +123,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       isExportPathLoading: exportPathQuery.isPending,
       ollamaStatus: ollamaQuery.data,
       isOllamaUp: Boolean(ollamaQuery.data?.online) && !ollamaQuery.isError,
+      isCheckingOllama: ollamaQuery.isFetching,
+      refetchOllama,
       isSavingAi: aiMutation.isPending,
       isSavingExportPath: exportPathMutation.isPending,
       saveAi,
@@ -133,6 +139,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       exportPathQuery.isPending,
       ollamaQuery.data,
       ollamaQuery.isError,
+      ollamaQuery.isFetching,
+      refetchOllama,
       aiMutation.isPending,
       exportPathMutation.isPending,
       saveAi,

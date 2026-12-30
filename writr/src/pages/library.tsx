@@ -139,9 +139,12 @@ export default function LibraryPage() {
 
   return (
     <section
-      aria-label="Library"
+      aria-labelledby="library-page-heading"
       className="flex min-h-0 flex-1 flex-col bg-canvas-soft dark:bg-canvas"
     >
+      <h1 id="library-page-heading" className="sr-only">
+        Library
+      </h1>
       <LibraryToolbar filters={toolbarFilters} view={toolbarView} actions={toolbarActions} />
 
       <div
@@ -153,8 +156,8 @@ export default function LibraryPage() {
       >
         <div className="w-full">
           {filteredEntries.length === 0 && (
-            <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-4 rounded-none border border-border bg-card px-6 py-12 text-center">
-              <div className="flex size-10 items-center justify-center rounded-none border border-border bg-canvas-soft text-muted-foreground">
+            <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-4 rounded-xl border border-border bg-card px-6 py-12 text-center shadow-xs">
+              <div className="flex size-10 items-center justify-center rounded-md border border-border bg-canvas-soft text-muted-foreground">
                 <BookOpenIcon className="size-4" aria-hidden="true" />
               </div>
               <div className="flex flex-col gap-1">
@@ -169,18 +172,18 @@ export default function LibraryPage() {
                   variant="outline"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="h-9 rounded-none border-border px-4 text-[13px] shadow-none transition-colors duration-120 ease-out hover:bg-foreground/[0.07] active:bg-foreground/[0.12]"
+                  className="h-9 rounded-md border-border px-4 text-[13px] shadow-xs transition-colors duration-120 ease-out hover:bg-foreground/[0.07] active:bg-foreground/[0.12]"
                 >
-                  Clear Filters
+                  Clear filters
                 </Button>
                 <Button
                   type="button"
                   size="sm"
                   onClick={handleCreateStoryDoc}
-                  className="h-9 gap-2 rounded-none px-4 text-[13px] shadow-none transition-colors duration-120 ease-out"
+                  className="h-9 gap-2 rounded-md px-4 text-[13px] shadow-xs transition-colors duration-120 ease-out"
                 >
                   <PlusIcon className="size-3.5" aria-hidden="true" />
-                  New Story Doc
+                  New story doc
                 </Button>
               </div>
             </div>

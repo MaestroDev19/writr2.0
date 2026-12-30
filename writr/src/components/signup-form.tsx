@@ -82,14 +82,14 @@ export function SignupForm({
                 <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
                     Create account
                 </h1>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-sm text-muted-foreground leading-relaxed">
                     Set up your local author environment.
                 </p>
             </div>
 
             {serverError && (
-                <div className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
-                    <AlertCircle className="size-4 shrink-0" />
+                <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+                    <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
                     <span>{serverError}</span>
                 </div>
             )}
@@ -100,7 +100,7 @@ export function SignupForm({
                     <FormischField of={signupForm} path={["name"]}>
                         {(field) => (
                             <Field data-invalid={!!field.errors} className="gap-1.5">
-                                <FieldLabel htmlFor="name" className="text-xs font-medium text-foreground">
+                                <FieldLabel htmlFor="name" className="text-sm font-medium text-foreground">
                                     Author name
                                 </FieldLabel>
                                 <Input
@@ -111,9 +111,9 @@ export function SignupForm({
                                     value={field.input ?? ""}
                                     autoComplete="name"
                                     aria-invalid={!!field.errors}
-                                    className="h-9 rounded-md border-border/80 bg-background/50 px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
+                                    className="h-11 rounded-md border-border bg-background/50 px-3 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                 />
-                                {field.errors && <FieldError className="text-[11px]">{field.errors[0]}</FieldError>}
+                                {field.errors && <FieldError className="text-xs">{field.errors[0]}</FieldError>}
                             </Field>
                         )}
                     </FormischField>
@@ -122,7 +122,7 @@ export function SignupForm({
                     <FormischField of={signupForm} path={["email"]}>
                         {(field) => (
                             <Field data-invalid={!!field.errors} className="gap-1.5">
-                                <FieldLabel htmlFor="email" className="text-xs font-medium text-foreground">
+                                <FieldLabel htmlFor="email" className="text-sm font-medium text-foreground">
                                     Email
                                 </FieldLabel>
                                 <Input
@@ -133,9 +133,9 @@ export function SignupForm({
                                     value={field.input ?? ""}
                                     autoComplete="email"
                                     aria-invalid={!!field.errors}
-                                    className="h-9 rounded-md border-border/80 bg-background/50 px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
+                                    className="h-11 rounded-md border-border bg-background/50 px-3 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                 />
-                                {field.errors && <FieldError className="text-[11px]">{field.errors[0]}</FieldError>}
+                                {field.errors && <FieldError className="text-xs">{field.errors[0]}</FieldError>}
                             </Field>
                         )}
                     </FormischField>
@@ -144,7 +144,7 @@ export function SignupForm({
                     <FormischField of={signupForm} path={["password"]}>
                         {(field) => (
                             <Field data-invalid={!!field.errors} className="gap-1.5">
-                                <FieldLabel htmlFor="password" className="text-xs font-medium text-foreground">
+                                <FieldLabel htmlFor="password" className="text-sm font-medium text-foreground">
                                     Password
                                 </FieldLabel>
                                 <div className="relative">
@@ -156,25 +156,25 @@ export function SignupForm({
                                         value={field.input ?? ""}
                                         autoComplete="new-password"
                                         aria-invalid={!!field.errors}
-                                        className="h-9 rounded-md border-border/80 bg-background/50 px-3 pr-9 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
+                                        className="h-11 rounded-md border-border bg-background/50 px-3 pe-11 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                     />
                                     <button
                                         type="button"
                                         onClick={handleTogglePassword}
                                         aria-label={showPassword ? "Hide password" : "Show password"}
-                                        className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-xs text-muted-foreground transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:text-foreground"
+                                        className="absolute end-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                                     >
-                                        {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                                        {showPassword ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                                     </button>
                                 </div>
-                                {field.errors && <FieldError className="text-[11px]">{field.errors[0]}</FieldError>}
+                                {field.errors && <FieldError className="text-xs">{field.errors[0]}</FieldError>}
                             </Field>
                         )}
                     </FormischField>
 
                     <Button
                         type="submit"
-                        className="mt-1 h-9 w-full rounded-md font-medium text-xs tracking-tight shadow-xs hover:opacity-95"
+                        className="mt-1 min-h-11 w-full rounded-md font-medium text-sm tracking-tight shadow-xs hover:opacity-95"
                         disabled={signupForm.isSubmitting}
                     >
                         {signupForm.isSubmitting ? "Creating workspace..." : "Create account"}
@@ -182,14 +182,17 @@ export function SignupForm({
                 </FieldGroup>
             </Form>
 
-            <div className="flex items-center gap-2 rounded-md border border-border/50 bg-muted/30 p-2.5 text-[11px] text-muted-foreground">
-                <ShieldCheck className="size-4 shrink-0 text-primary" />
+            <div className="flex items-center gap-2 rounded-md border border-border/50 bg-muted/30 p-3 text-xs text-muted-foreground">
+                <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>Zero cloud lock-in. Your books and notes stay private on your disk.</span>
             </div>
 
-            <div className="text-center text-xs text-muted-foreground">
+            <div className="text-center text-sm text-muted-foreground">
                 Already have an account?{" "}
-                <Link to="/login" className="font-medium text-foreground underline underline-offset-4 hover:opacity-80">
+                <Link
+                    to="/login"
+                    className="inline-flex min-h-11 items-center px-1.5 font-medium text-foreground underline underline-offset-4 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                     Log in
                 </Link>
             </div>

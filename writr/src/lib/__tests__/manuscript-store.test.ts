@@ -137,6 +137,53 @@ describe("manuscript-store chapter mutations", () => {
   });
 });
 
+describe("manuscript-store renameChapter invariants", () => {
+  beforeEach(() => {
+    resetManuscriptForTests();
+  });
+
+  it("property: preserves chapter-id, bookId, position, content, and siblings across repeated renames", () => {
+    const book = addBook("Ravel");
+    const first = addChapter("Chapter 1", "Opening prose");
+    const second = addChapter("Chapter 2", "Second chapter prose");
+    const candidateTitles = [
+      "  Prologue  ",
+      "Act I: The Harbor",
+      "Chapter 1 — Revised",
+      "A".repeat(120),
+    ];
+
+    for (const rawTitle of candidateTitles) {
+      const renamed = renameChapter(first.id, rawTitle);
+      expect(renamed?.id).toBe(first.id);
+      expect(renamed?.bookId).toBe(book.id);
+      expect(renamed?.ownerId).toBe(first.ownerId);
+      expect(renamed?.position).toBe(first.position);
+      expect(renamed?.content).toBe("Opening prose");
+      expect(renamed?.createdAt).toBe(first.createdAt);
+      expect(renamed?.title).toBe(rawTitle.trim());
+
+      const snapshot = getManuscriptSnapshot();
+      expect(snapshot.pages.find((p) => p.id === second.id)).toEqual(second);
+      expect(snapshot.activeBookId).toBe(book.id);
+    }
+  });
+
+  it("rejects invalid chapter-id or blank/overlong titles and ignores unknown ids without mutating state", () => {
+    addBook("Ravel");
+    const chapter = addChapter("Chapter 1", "Keep me");
+    const before = getManuscriptSnapshot();
+
+    expect(renameChapter("non-existent-id", "Valid Title")).toBeNull();
+    expect(getManuscriptSnapshot()).toBe(before);
+
+    expect(() => renameChapter("   ", "Valid Title")).toThrow();
+    expect(() => renameChapter(chapter.id, "   ")).toThrow();
+    expect(() => renameChapter(chapter.id, "x".repeat(121))).toThrow();
+    expect(getManuscriptSnapshot()).toBe(before);
+  });
+});
+
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);

@@ -32,7 +32,7 @@ export function DeleteChapterDialog({ page, onConfirm, onClose }: DeleteChapterD
 
   return (
     <AlertDialog open={page !== null} onOpenChange={handleOpenChange}>
-      <AlertDialogContent className="rounded-none border border-foreground/12 shadow-none">
+      <AlertDialogContent className="rounded-2xl border border-foreground/12 shadow-lg">
         <AlertDialogHeader>
           <AlertDialogTitle>Delete chapter?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -40,10 +40,10 @@ export function DeleteChapterDialog({ page, onConfirm, onClose }: DeleteChapterD
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-none shadow-none">Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="rounded-md shadow-xs">Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
-            className="rounded-none bg-destructive text-destructive-foreground shadow-none hover:bg-destructive/90"
+            className="rounded-md bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90"
           >
             Delete
           </AlertDialogAction>

@@ -33,20 +33,29 @@ export function AppearanceSection() {
         <ToggleGroup
           aria-label="Color theme"
           variant="segmented"
-          size="sm"
+          size="default"
           spacing={0.5}
           value={selectedValues}
           onValueChange={handleThemeChange}
         >
-          <ToggleGroupItem value="system" className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']">
+          <ToggleGroupItem
+            value="system"
+            className="relative min-h-9 px-3 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']"
+          >
             <MonitorIcon aria-hidden="true" />
             <span>System</span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="light" className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']">
+          <ToggleGroupItem
+            value="light"
+            className="relative min-h-9 px-3 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']"
+          >
             <SunIcon aria-hidden="true" />
             <span>Light</span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="dark" className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']">
+          <ToggleGroupItem
+            value="dark"
+            className="relative min-h-9 px-3 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']"
+          >
             <MoonIcon aria-hidden="true" />
             <span>Dark</span>
           </ToggleGroupItem>

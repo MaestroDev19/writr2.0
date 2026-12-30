@@ -1,5 +1,6 @@
 pub mod config;
 pub mod error;
+pub mod manuscript;
 pub mod pool;
 #[cfg(test)]
 mod pool_tests;

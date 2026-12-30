@@ -6,10 +6,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: none;
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05), 0 1px 3px -1px rgb(0 0 0 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.04);
+  --shadow-lg: 0 12px 32px -6px rgb(0 0 0 / 0.14), 0 4px 10px -4px rgb(0 0 0 / 0.06);
 
   /* 247studio / Agencja brandingowa monochrome primitives */
   --color-pure-white: #ffffff;
@@ -71,6 +71,7 @@
   --color-primary: var(--primary);
   --color-primary-active: var(--primary-active);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -106,14 +107,14 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-  --radius-4xl: 0px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
 }
 
 :root {
@@ -130,13 +131,14 @@
   --primary: #1d4ed8;
   --primary-active: #1e40af;
   --primary-foreground: #ffffff;
+  --primary-text: #1d4ed8;
   --secondary: #e6e6e6;
   --secondary-foreground: #000000;
   --muted: #f2f2f2;
   --muted-foreground: #666666;
   --accent: #e6e6e6;
   --accent-foreground: #000000;
-  --destructive: #d44c47;
+  --destructive: #b91c1c;
   --border: #cccccc;
   --input: #cccccc;
   --ring: #1d4ed8;
@@ -152,7 +154,7 @@
   --chart-3: #dd5b00;
   --chart-4: #1aae39;
   --chart-5: #666666;
-  --radius: 0px;
+  --radius: 0.5rem;
   --titlebar-height: 2.375rem;
   --header-height: var(--titlebar-height);
   --window-controls-inset-start: 0px;
@@ -181,13 +183,14 @@
   --primary: #2563eb;
   --primary-active: #1d4ed8;
   --primary-foreground: #ffffff;
+  --primary-text: #60a5fa;
   --secondary: #262626;
   --secondary-foreground: #ffffff;
   --muted: #262626;
   --muted-foreground: #999999;
   --accent: #333333;
   --accent-foreground: #ffffff;
-  --destructive: #eb5757;
+  --destructive: #f87171;
   --border: #333333;
   --input: #333333;
   --ring: #4f8ff7;
@@ -335,13 +338,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.animate-spin):not([data-spinner]),
   *::before,
   *::after {
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
     transition-duration: 0.01ms;
     scroll-behavior: auto;
+  }
+
+  .animate-spin,
+  [data-spinner] {
+    animation-duration: 1.4s;
   }
 }
 

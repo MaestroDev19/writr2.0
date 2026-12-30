@@ -29,7 +29,7 @@ interface HomeGreetingHeaderProps {
 function HomeGreetingHeader({ isFirstRun, firstName }: HomeGreetingHeaderProps) {
   let primaryLine = "Welcome back,";
   if (isFirstRun) {
-    primaryLine = firstName ? `Welcome, ${firstName},` : "Welcome to writr,";
+    primaryLine = firstName ? `Welcome, ${firstName},` : "Welcome to Writr,";
   }
 
   const secondaryLine = isFirstRun ? "set up your first manuscript." : "ready when you are.";
@@ -159,9 +159,9 @@ export default function HomePage() {
 
           {overview.isFirstRun ? (
             <FirstRunStarterShelf
-              onCreateProject={handleOpenNewProject}
-              onImportDraft={importIntake.openImportPicker}
               onOpenLibrary={handleOpenLibrary}
+              onOpenSettings={handleOpenSettings}
+              onOpenSearch={handleOpenSearch}
             />
           ) : (
             <HomeProjectsGrid

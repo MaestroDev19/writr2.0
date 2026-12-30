@@ -38,7 +38,7 @@ function CandidateRow({ candidate, onToggle }: CandidateRowProps) {
           <span className="truncate text-[13px] font-semibold text-foreground">
             {candidate.title}
           </span>
-          <span className="shrink-0 rounded-none border border-border bg-canvas-soft px-2 py-0.5 text-[11px] text-muted-foreground">
+          <span className="shrink-0 rounded-xs border border-border bg-canvas-soft px-2 py-0.5 text-[11px] text-muted-foreground">
             {LIBRARY_CATEGORY_LABELS[candidate.category]}
           </span>
         </div>

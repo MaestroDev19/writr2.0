@@ -66,7 +66,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
     [navigate],
   );
 
-  const passwordToggleLabel = showPassword ? "Hide Password" : "Show Password";
+  const passwordToggleLabel = showPassword ? "Hide password" : "Show password";
 
   return (
     <div className={cn("flex flex-col gap-5", className)} {...props}>
@@ -74,7 +74,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
           Log in
         </h1>
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Think it. Write it. Continue to your local workspace.
         </p>
       </div>
@@ -82,7 +82,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       {serverError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive"
+          className="flex items-center gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
         >
           <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
           <span>{serverError}</span>
@@ -94,7 +94,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
           <FormischField of={loginForm} path={["email"]}>
             {(field) => (
               <Field data-invalid={Boolean(field.errors)} className="gap-1.5">
-                <FieldLabel htmlFor="email" className="text-xs font-medium text-foreground">
+                <FieldLabel htmlFor="email" className="text-sm font-medium text-foreground">
                   Email
                 </FieldLabel>
                 <Input
@@ -105,9 +105,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                   value={field.input ?? ""}
                   autoComplete="email"
                   aria-invalid={Boolean(field.errors)}
-                  className="h-9 rounded-md border-border/80 bg-background/50 px-3 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
+                  className="h-11 rounded-md border-border bg-background/50 px-3 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 />
-                {field.errors && <FieldError className="text-[11px]">{field.errors[0]}</FieldError>}
+                {field.errors && <FieldError className="text-xs">{field.errors[0]}</FieldError>}
               </Field>
             )}
           </FormischField>
@@ -116,12 +116,12 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
             {(field) => (
               <Field data-invalid={Boolean(field.errors)} className="gap-1.5">
                 <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor="password" className="text-xs font-medium text-foreground">
+                  <FieldLabel htmlFor="password" className="text-sm font-medium text-foreground">
                     Password
                   </FieldLabel>
                   <Link
                     to="/forgot-password"
-                    className="inline-flex min-h-7 items-center text-[11px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    className="inline-flex min-h-10 items-center px-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Forgot?
                   </Link>
@@ -135,7 +135,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                     value={field.input ?? ""}
                     autoComplete="current-password"
                     aria-invalid={Boolean(field.errors)}
-                    className="h-9 rounded-md border-border/80 bg-background/50 px-3 pe-11 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-11 rounded-md border-border bg-background/50 px-3 pe-11 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                   />
                   <Tooltip>
                     <TooltipTrigger
@@ -157,28 +157,28 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                     <TooltipContent side="top">{passwordToggleLabel}</TooltipContent>
                   </Tooltip>
                 </div>
-                {field.errors && <FieldError className="text-[11px]">{field.errors[0]}</FieldError>}
+                {field.errors && <FieldError className="text-xs">{field.errors[0]}</FieldError>}
               </Field>
             )}
           </FormischField>
 
           <Button
             type="submit"
-            className="mt-1 min-h-11 w-full rounded-md text-xs font-medium tracking-tight shadow-xs hover:opacity-95"
+            className="mt-1 min-h-11 w-full rounded-md text-sm font-medium tracking-tight shadow-xs hover:opacity-95"
             disabled={loginForm.isSubmitting}
           >
-            {loginForm.isSubmitting ? "Signing in..." : "Continue with Email"}
+            {loginForm.isSubmitting ? "Signing in..." : "Continue with email"}
           </Button>
         </FieldGroup>
       </Form>
 
-      <div className="pt-2 text-center text-xs text-muted-foreground">
+      <div className="pt-1 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link
           to="/signup"
-          className="font-medium text-foreground underline underline-offset-4 hover:opacity-80"
+          className="inline-flex min-h-11 items-center px-1.5 font-medium text-foreground underline underline-offset-4 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Sign Up
+          Sign up
         </Link>
       </div>
     </div>

@@ -19,7 +19,7 @@ export function ContinueWritingHero({
   return (
     <section
       aria-label="Continue writing"
-      className="flex flex-col gap-5 rounded-none border border-foreground/12 bg-canvas-soft p-6 sm:p-8"
+      className="flex flex-col gap-5 rounded-xl border border-foreground/12 bg-canvas-soft p-6 shadow-xs sm:p-8"
     >
       <div className="flex flex-col gap-2.5">
         <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
@@ -42,7 +42,7 @@ export function ContinueWritingHero({
           <Button
             type="button"
             onClick={onContinue}
-            className="h-11 min-w-36 rounded-none px-5 text-[13px] font-medium shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
+            className="h-11 min-w-36 rounded-md px-5 text-[13px] font-medium shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
           >
             <span>Continue</span>
             <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
@@ -52,7 +52,7 @@ export function ContinueWritingHero({
             type="button"
             variant="outline"
             onClick={onOpenLibrary}
-            className="h-11 rounded-none border-foreground/15 bg-card px-5 text-[13px] font-medium text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
+            className="h-11 rounded-md border-foreground/15 bg-card px-5 text-[13px] font-medium text-foreground shadow-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
           >
             <span>Open Library</span>
           </Button>
@@ -71,7 +71,7 @@ export function FirstRunHero({ onCreateProject, onImportDraft }: FirstRunHeroPro
   return (
     <section
       aria-label="Start your first book"
-      className="flex flex-col gap-5 rounded-none border border-foreground/12 bg-canvas-soft p-6 sm:p-8"
+      className="flex flex-col gap-5 rounded-xl border border-foreground/12 bg-canvas-soft p-6 shadow-xs sm:p-8"
     >
       <div className="flex flex-col gap-2.5">
         <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
@@ -95,7 +95,7 @@ export function FirstRunHero({ onCreateProject, onImportDraft }: FirstRunHeroPro
           <Button
             type="button"
             onClick={onCreateProject}
-            className="h-11 min-w-40 rounded-none px-5 text-[13px] font-medium shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
+            className="h-11 min-w-40 rounded-md px-5 text-[13px] font-medium shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
           >
             <PlusIcon data-icon="inline-start" aria-hidden="true" />
             <span>Create first book</span>
@@ -105,7 +105,7 @@ export function FirstRunHero({ onCreateProject, onImportDraft }: FirstRunHeroPro
             type="button"
             variant="outline"
             onClick={onImportDraft}
-            className="h-11 rounded-none border-foreground/15 bg-card px-5 text-[13px] font-medium text-foreground shadow-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
+            className="h-11 rounded-md border-foreground/15 bg-card px-5 text-[13px] font-medium text-foreground shadow-xs hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft"
           >
             <UploadIcon data-icon="inline-start" aria-hidden="true" />
             <span>Import draft</span>

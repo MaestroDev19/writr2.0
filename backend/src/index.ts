@@ -12,6 +12,7 @@ import { getSupabase, supabaseMiddleware } from "./middleware/auth.middleware.js
 import { requestLogger } from "./middleware/logger.middleware.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { reader } from "./routes/beta-reader.routes.js";
+import { BETA_READER_CSS } from "./services/beta_reader.service.js";
 
 const app = new Hono();
 
@@ -21,7 +22,7 @@ app.use(
   secureHeaders({
     contentSecurityPolicy: {
       defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "https://fonts.googleapis.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
     },
   }),
@@ -66,6 +67,14 @@ app.use(
 );
 
 app.use("*", supabaseMiddleware());
+
+// Serve beta-reader stylesheet directly so serverless deployments (e.g. Vercel) never 404
+app.get("/static/typeset.css", (c) => {
+  return c.text(BETA_READER_CSS, 200, {
+    "Content-Type": "text/css; charset=utf-8",
+    "Cache-Control": "public, max-age=3600",
+  });
+});
 
 // Serve static assets (e.g. /static/typeset.css)
 app.use(

@@ -62,7 +62,7 @@ export function LibraryInspectorPane({
             variant="ghost"
             size="sm"
             onClick={onBackToSources}
-            className="relative h-8 gap-2 rounded-none px-2 text-xs font-medium text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
+            className="relative h-8 gap-2 rounded-sm px-2 text-xs font-medium text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
           >
             <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
             <span>Sources</span>
@@ -78,7 +78,7 @@ export function LibraryInspectorPane({
                     size="icon-sm"
                     aria-label="Expand reading view"
                     onClick={handleExpand}
-                    className="relative size-8 rounded-none text-muted-foreground transition-colors duration-120 ease-out after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
+                    className="relative size-8 rounded-sm text-muted-foreground transition-colors duration-120 ease-out after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
                   />
                 }
               >
@@ -96,7 +96,7 @@ export function LibraryInspectorPane({
                     size="icon-sm"
                     aria-label="Collapse panel"
                     onClick={onCollapsePane}
-                    className="relative size-8 rounded-none text-muted-foreground transition-colors duration-120 ease-out after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
+                    className="relative size-8 rounded-sm text-muted-foreground transition-colors duration-120 ease-out after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/[0.12]"
                   />
                 }
               >
@@ -112,7 +112,7 @@ export function LibraryInspectorPane({
             <div className="flex items-center justify-between gap-2">
               <Badge
                 variant="outline"
-                className="rounded-none border-border bg-canvas-soft text-[11px] font-medium tracking-[0.06em] uppercase"
+                className="rounded-full border-border bg-canvas-soft text-[11px] font-medium tracking-[0.06em] uppercase"
               >
                 {LIBRARY_CATEGORY_LABELS[entry.category]}
               </Badge>
@@ -126,7 +126,7 @@ export function LibraryInspectorPane({
                 {entry.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-none border border-border bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground"
+                    className="rounded-xs border border-border bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground"
                   >
                     #{tag}
                   </span>
@@ -137,7 +137,7 @@ export function LibraryInspectorPane({
 
           <Separator className="bg-border/60" />
 
-          <div className="flex items-start gap-2 rounded-none border border-border/60 bg-canvas-soft p-4">
+          <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-canvas-soft p-4">
             <SparklesIcon
               className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
               aria-hidden="true"
@@ -160,7 +160,7 @@ export function LibraryInspectorPane({
             <span className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
               Notes
             </span>
-            <div className="min-h-40 flex-1 rounded-none border border-border/60 bg-canvas-soft p-4 text-[13px] leading-relaxed text-foreground">
+            <div className="min-h-40 flex-1 rounded-xl border border-border/60 bg-canvas-soft p-4 text-[13px] leading-relaxed text-foreground">
               {content ? (
                 <p className="whitespace-pre-wrap">{content}</p>
               ) : (
@@ -198,13 +198,13 @@ export interface ReadingSheetProps {
 }
 
 const COMPACT_SHEET_CLASS =
-  "flex max-h-[82dvh] w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-none border border-foreground/12 bg-card p-6 shadow-none ring-0 sm:max-w-2xl lg:p-7";
+  "flex max-h-[82dvh] w-full max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-foreground/12 bg-card p-6 shadow-lg ring-0 sm:max-w-2xl lg:p-7";
 
 const EXPANDED_SHEET_CLASS =
   "fixed! inset-x-0! top-(--titlebar-height)! bottom-0! start-0! flex h-[calc(100dvh-var(--titlebar-height))] max-h-none! w-screen max-w-none! translate-x-0! translate-y-0! flex-col gap-0 overflow-hidden rounded-none border-0 border-t border-foreground/12 bg-card p-0 shadow-none ring-0 sm:max-w-none!";
 
 const HEADER_ICON_BTN_CLASS =
-  "relative inline-flex size-8 shrink-0 items-center justify-center rounded-none text-muted-foreground transition-colors duration-120 after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none";
+  "relative inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-120 after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none";
 
 export function LibraryReadingSheet({
   open,
@@ -321,7 +321,7 @@ export function LibraryReadingSheet({
                 {entry.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-none border border-foreground/10 bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                    className="rounded-xs border border-foreground/10 bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
                   >
                     #{tag}
                   </span>
@@ -348,7 +348,7 @@ export function LibraryReadingSheet({
             <button
               type="button"
               onClick={onCloseAll}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-none px-1 text-[11px] font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors duration-120 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-sm px-1.5 text-[11px] font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors duration-120 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
             >
               <span className="text-foreground/35">[</span>
               <span>Close</span>

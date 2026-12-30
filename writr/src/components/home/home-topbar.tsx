@@ -77,13 +77,13 @@ function HomeAccountDropdown() {
             variant="ghost"
             size="sm"
             aria-label={`Account menu, ${profile.name}`}
-            className="relative h-8 gap-2 rounded-none border border-foreground/12 px-2.5 text-[12px] font-normal text-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="relative h-8 gap-2 rounded-md border border-foreground/12 px-2.5 text-[12px] font-normal text-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           />
         }
       >
-        <Avatar className="size-5 shrink-0 rounded-none bg-muted after:hidden">
-          <AvatarImage src={profile.avatar} alt="" className="rounded-none" />
-          <AvatarFallback className="rounded-none bg-foreground text-[10px] font-medium text-background">
+        <Avatar className="size-5 shrink-0 rounded-xs bg-muted after:hidden">
+          <AvatarImage src={profile.avatar} alt="" className="rounded-xs" />
+          <AvatarFallback className="rounded-xs bg-foreground text-[10px] font-medium text-background">
             {resolveInitials(profile.name)}
           </AvatarFallback>
         </Avatar>
@@ -156,7 +156,7 @@ export function HomeTopbar({ onOpenSearch, onOpenSettings }: HomeTopbarProps) {
                 variant="ghost"
                 size="sm"
                 onClick={onOpenSearch}
-                className="relative h-8 gap-1.5 rounded-none px-2.5 text-[12px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                className="relative h-8 gap-1.5 rounded-md px-2.5 text-[12px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               />
             }
           >
@@ -177,7 +177,7 @@ export function HomeTopbar({ onOpenSearch, onOpenSettings }: HomeTopbarProps) {
                 variant="ghost"
                 size="sm"
                 onClick={onOpenSettings}
-                className="relative h-8 gap-1.5 rounded-none px-2.5 text-[12px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                className="relative h-8 gap-1.5 rounded-md px-2.5 text-[12px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               />
             }
           >
@@ -190,7 +190,7 @@ export function HomeTopbar({ onOpenSearch, onOpenSettings }: HomeTopbarProps) {
           </TooltipContent>
         </Tooltip>
 
-        <ThemeToggle className="rounded-none hover:bg-foreground/[0.06]" />
+        <ThemeToggle className="rounded-sm hover:bg-foreground/[0.06]" />
         <HomeAccountDropdown />
       </div>
     </header>

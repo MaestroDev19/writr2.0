@@ -37,7 +37,7 @@ const MODE_TABS: readonly { value: ImportSourceMode; label: string }[] = [
 ];
 
 const SEGMENTED_TAB_CLASS =
-  "h-full flex-1 gap-1.5 rounded-none px-2 text-[11px] font-medium tracking-[0.06em] uppercase text-muted-foreground shadow-none ring-0 transition-colors duration-120 hover:text-foreground aria-pressed:border aria-pressed:border-foreground/15 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-none aria-pressed:ring-0 data-pressed:border data-pressed:border-foreground/15 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-none data-pressed:ring-0";
+  "h-full flex-1 gap-1.5 rounded-sm px-2 text-[11px] font-medium tracking-[0.06em] uppercase text-muted-foreground shadow-none ring-0 transition-colors duration-120 hover:text-foreground aria-pressed:border aria-pressed:border-foreground/15 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:ring-0 data-pressed:border data-pressed:border-foreground/15 data-pressed:bg-card data-pressed:text-foreground data-pressed:shadow-xs data-pressed:ring-0";
 
 const SUBMIT_LABELS: Readonly<Record<ImportSourceMode, string>> = {
   web: "Import Web Page",
@@ -180,7 +180,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
           value={modeValues}
           onValueChange={handleModeChange}
           spacing={1}
-          className="h-10 w-full items-stretch rounded-none border border-foreground/12 bg-muted p-1"
+          className="h-10 w-full items-stretch rounded-lg border border-foreground/12 bg-muted p-1"
         >
           {MODE_TABS.map((tab) => (
             <ToggleGroupItem
@@ -200,7 +200,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
         </ToggleGroup>
 
         {mode === "web" && (
-          <FieldGroup className="rounded-none border border-foreground/12 bg-muted/50 p-4">
+          <FieldGroup className="rounded-xl border border-foreground/12 bg-muted/50 p-4">
             <Field>
               <FieldLabel htmlFor="import-source-url">Web page link</FieldLabel>
               <Input
@@ -211,7 +211,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
                 disabled={isSubmitting}
                 placeholder="https://example.com/historical-article"
                 aria-invalid={Boolean(errorMessage)}
-                className="h-10 rounded-none border-foreground/12 bg-card text-[13px] shadow-none"
+                className="h-10 rounded-md border-foreground/12 bg-card text-[13px] shadow-none"
               />
               <FieldDescription>
                 Extracts readable article text from any public web page.
@@ -226,14 +226,14 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
                 onChange={handleWebTitleChange}
                 disabled={isSubmitting}
                 placeholder="Leave blank to use the article title"
-                className="h-10 rounded-none border-foreground/12 bg-card text-[13px] shadow-none"
+                className="h-10 rounded-md border-foreground/12 bg-card text-[13px] shadow-none"
               />
             </Field>
           </FieldGroup>
         )}
 
         {mode === "text" && (
-          <FieldGroup className="rounded-none border border-foreground/12 bg-muted/50 p-4">
+          <FieldGroup className="rounded-xl border border-foreground/12 bg-muted/50 p-4">
             <Field>
               <FieldLabel htmlFor="import-source-text-title">Source title</FieldLabel>
               <Input
@@ -244,7 +244,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
                 disabled={isSubmitting}
                 placeholder="e.g. Harbor Watch Bell Schedule"
                 aria-invalid={Boolean(errorMessage && !textTitle.trim())}
-                className="h-10 rounded-none border-foreground/12 bg-card text-[13px] shadow-none"
+                className="h-10 rounded-md border-foreground/12 bg-card text-[13px] shadow-none"
               />
             </Field>
             <Field>
@@ -256,14 +256,14 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
                 disabled={isSubmitting}
                 placeholder="Paste research excerpts, interview transcripts, or field notes..."
                 aria-invalid={Boolean(errorMessage && !textBody.trim())}
-                className="min-h-28 resize-none rounded-none border-foreground/12 bg-card text-[13px] leading-relaxed shadow-none"
+                className="min-h-28 resize-none rounded-md border-foreground/12 bg-card text-[13px] leading-relaxed shadow-none"
               />
             </Field>
           </FieldGroup>
         )}
 
         {mode === "file" && (
-          <FieldGroup className="rounded-none border border-foreground/12 bg-muted/50 p-4">
+          <FieldGroup className="rounded-xl border border-foreground/12 bg-muted/50 p-4">
             <Field>
               <FieldLabel htmlFor="import-source-file">Document file</FieldLabel>
               <input
@@ -280,7 +280,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
                 disabled={isSubmitting}
                 onClick={handleChooseFile}
                 aria-invalid={Boolean(errorMessage)}
-                className="flex h-11 w-full items-center justify-between gap-3 rounded-none border border-foreground/12 bg-card px-3.5 text-left transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                className="flex h-11 w-full items-center justify-between gap-3 rounded-md border border-foreground/12 bg-card px-3.5 text-left transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               >
                 <span className="text-[13px] font-medium text-foreground">Choose File</span>
                 <span className="truncate text-[10px] font-normal tracking-[0.06em] text-muted-foreground uppercase">
@@ -302,7 +302,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
                 onChange={handleFileTitleChange}
                 disabled={isSubmitting}
                 placeholder="Leave blank to use the file name"
-                className="h-10 rounded-none border-foreground/12 bg-card text-[13px] shadow-none"
+                className="h-10 rounded-md border-foreground/12 bg-card text-[13px] shadow-none"
               />
             </Field>
           </FieldGroup>
@@ -325,7 +325,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
               <button
                 type="button"
                 onClick={handleCancel}
-                className="inline-flex items-center gap-1 rounded-none px-1 py-1 text-[11px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-[11px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               />
             }
           >
@@ -337,7 +337,7 @@ function ImportSourceDialogBody({ initialMode, onClose, onImported }: ImportDial
             type="submit"
             size="sm"
             disabled={isSubmitting}
-            className="h-9 gap-1.5 rounded-none px-4 text-[11px] font-medium tracking-[0.06em] uppercase shadow-none"
+            className="h-9 gap-1.5 rounded-md px-4 text-[11px] font-medium tracking-[0.06em] uppercase shadow-xs"
           >
             {isSubmitting ? (
               <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
@@ -374,7 +374,7 @@ export function ImportSourceDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
-        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-none border border-foreground/12 bg-canvas p-0 shadow-none ring-0 sm:max-w-lg"
+        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-2xl border border-foreground/12 bg-canvas p-0 shadow-lg ring-0 sm:max-w-lg"
       >
         <ImportSourceDialogBody
           key={open ? `open-${initialMode}` : "closed"}

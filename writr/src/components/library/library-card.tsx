@@ -11,13 +11,8 @@ export interface LibraryItemProps {
   onSelect: (id: string) => void;
 }
 
-function formatEntryIndex(index: number): string {
-  return String(index + 1).padStart(2, "0");
-}
-
-export function LibraryCardItem({ entry, index, selected, onSelect }: LibraryItemProps) {
+export function LibraryCardItem({ entry, selected, onSelect }: LibraryItemProps) {
   const categoryLabel = LIBRARY_CATEGORY_LABELS[entry.category];
-  const indexLabel = formatEntryIndex(index);
 
   const handleClick = useCallback(() => {
     onSelect(entry.id);
@@ -29,15 +24,15 @@ export function LibraryCardItem({ entry, index, selected, onSelect }: LibraryIte
       aria-pressed={selected}
       onClick={handleClick}
       className={cn(
-        "group flex w-full flex-col rounded-none border p-5 text-left transition-[border-color,background-color] duration-120 ease-out outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
+        "group flex w-full flex-col rounded-xl border p-5 text-left shadow-xs transition-[border-color,background-color,box-shadow] duration-120 ease-out outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
         selected
           ? "border-primary bg-card ring-1 ring-primary/25"
           : "border-foreground/12 bg-card hover:border-foreground/30 hover:bg-muted/35 active:bg-accent/50",
       )}
     >
       <div className="flex flex-col gap-1.5 pb-4">
-        <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-foreground uppercase tabular-nums">
-          {indexLabel} / {categoryLabel}
+        <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          {categoryLabel}
         </span>
         <h2 className="line-clamp-1 text-[19px] leading-snug font-normal tracking-tight text-card-foreground">
           {entry.title}
@@ -57,9 +52,8 @@ export function LibraryCardItem({ entry, index, selected, onSelect }: LibraryIte
   );
 }
 
-export function LibraryListRow({ entry, index, selected, onSelect }: LibraryItemProps) {
+export function LibraryListRow({ entry, selected, onSelect }: LibraryItemProps) {
   const categoryLabel = LIBRARY_CATEGORY_LABELS[entry.category];
-  const indexLabel = formatEntryIndex(index);
 
   const handleClick = useCallback(() => {
     onSelect(entry.id);
@@ -71,15 +65,15 @@ export function LibraryListRow({ entry, index, selected, onSelect }: LibraryItem
       variant="outline"
       render={<button type="button" aria-pressed={selected} onClick={handleClick} />}
       className={cn(
-        "w-full flex-col items-stretch gap-2 rounded-none px-5 py-4 text-left transition-[border-color,background-color] duration-120 ease-out select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
+        "w-full flex-col items-stretch gap-2 rounded-xl px-5 py-4 text-left shadow-xs transition-[border-color,background-color,box-shadow] duration-120 ease-out select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-soft dark:focus-visible:ring-offset-canvas",
         selected
           ? "border-primary bg-card ring-1 ring-primary/25"
           : "border-foreground/12 bg-card hover:border-foreground/30 hover:bg-muted/35 active:bg-accent/50",
       )}
     >
       <div className="flex w-full items-center justify-between gap-4">
-        <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-foreground uppercase tabular-nums">
-          {indexLabel} / {categoryLabel}
+        <span className="text-[10px] leading-none font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          {categoryLabel}
         </span>
         <ItemActions className="shrink-0">
           <span className="text-[10px] leading-none font-normal tracking-[0.06em] text-muted-foreground uppercase tabular-nums">

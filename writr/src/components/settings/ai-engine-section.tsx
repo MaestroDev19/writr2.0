@@ -1,4 +1,5 @@
 import { ChevronDownIcon } from "lucide-react";
+
 import { useCallback, useState } from "react";
 
 import { AiEngineAdvanced } from "@/components/settings/ai-engine-advanced";
@@ -44,7 +45,7 @@ export function AiEngineSection({
   return (
     <SettingsSection title="Writing assistant">
       <SettingsRow
-        label="Writing Assistant"
+        label="Writing assistant"
         description={getAssistantStatusDescription(settings)}
         htmlFor="settings-assistant-enabled"
       >

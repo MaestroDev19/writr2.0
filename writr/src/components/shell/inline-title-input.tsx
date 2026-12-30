@@ -78,7 +78,7 @@ export function InlineTitleInput({
       onKeyDown={handleKeyDown}
       onBlur={commit}
       className={cn(
-        "h-9 w-full min-w-0 rounded-none border border-primary bg-card px-3 text-[13px] font-medium text-foreground outline-none ring-2 ring-ring/25 placeholder:font-normal placeholder:text-muted-foreground",
+        "h-9 w-full min-w-0 rounded-md border border-primary bg-card px-3 text-[13px] font-medium text-foreground outline-none ring-2 ring-ring/25 placeholder:font-normal placeholder:text-muted-foreground",
         className,
       )}
     />

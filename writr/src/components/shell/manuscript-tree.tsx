@@ -153,12 +153,14 @@ function ChapterRow({
             <button
               type="button"
               data-tree-row=""
+              data-chapter-id={page.id}
               data-active-chapter={active ? "" : undefined}
               aria-current={active ? "page" : undefined}
               onClick={handleClick}
+              onDoubleClick={handleRename}
               onKeyDown={handleButtonKeyDown}
               className={cn(
-                "relative flex h-11 w-full items-center justify-between gap-2 rounded-none px-0 text-left text-[14px] leading-none transition-colors duration-120 ease-out select-none",
+                "relative flex h-11 w-full items-center justify-between gap-2 rounded-sm px-0 text-left text-[14px] leading-none transition-colors duration-120 ease-out select-none",
                 SIDEBAR_FOCUS_RING,
                 active
                   ? "font-medium text-sidebar-foreground"
@@ -254,7 +256,7 @@ function SortableChapterItem({
       type="button"
       aria-label={`Reorder ${page.title}`}
       className={cn(
-        "absolute -start-3.5 z-20 flex size-5 cursor-grab items-center justify-center rounded-none text-muted-foreground opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 focus-visible:opacity-100 active:cursor-grabbing",
+        "absolute -start-3.5 z-20 flex size-5 cursor-grab items-center justify-center rounded-xs text-muted-foreground opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 focus-visible:opacity-100 active:cursor-grabbing",
         SIDEBAR_FOCUS_RING,
       )}
       {...attributes}
@@ -297,7 +299,7 @@ function HeaderIconButton({ label, onClick, children }: HeaderIconButtonProps) {
             aria-label={label}
             onClick={onClick}
             className={cn(
-              "relative size-7 rounded-none text-muted-foreground after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-sidebar-foreground active:bg-foreground/[0.1]",
+              "relative size-7 rounded-sm text-muted-foreground after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.06] hover:text-sidebar-foreground active:bg-foreground/[0.1]",
               SIDEBAR_FOCUS_RING,
             )}
           />

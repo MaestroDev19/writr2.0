@@ -1,7 +1,8 @@
 import { LayoutGridIcon, ListIcon, PlusIcon, SearchIcon, UploadIcon } from "lucide-react";
+import * as v from "valibot";
+
 import type * as React from "react";
 import { useCallback, useMemo } from "react";
-import * as v from "valibot";
 
 import { SHARP_KBD } from "@/components/shell/menu-styles";
 import { Button } from "@/components/ui/button";
@@ -19,11 +20,11 @@ const LibraryGroupFilterSchema = v.picklist(["all", "story", "research", "critiq
 const LibraryViewModeSchema = v.picklist(["grid", "list"]);
 
 const SEGMENTED_GROUP_CLASS =
-  "h-9 items-stretch rounded-none border border-border bg-transparent p-1";
+  "h-10 items-stretch rounded-lg border border-border bg-transparent p-1";
 const SEGMENTED_ITEM_CLASS =
-  "h-full min-w-7 gap-2 rounded-none px-3 text-xs font-medium text-muted-foreground shadow-none ring-0 transition-colors duration-120 hover:bg-foreground/[0.07] hover:text-foreground aria-pressed:bg-foreground/[0.1] aria-pressed:text-foreground aria-pressed:shadow-none aria-pressed:ring-0 data-pressed:bg-foreground/[0.1] data-pressed:text-foreground data-pressed:shadow-none data-pressed:ring-0";
+  "h-full min-w-9 gap-2 rounded-sm px-3 text-xs font-medium text-muted-foreground shadow-none ring-0 transition-colors duration-120 hover:bg-foreground/[0.07] hover:text-foreground aria-pressed:bg-foreground/[0.1] aria-pressed:text-foreground aria-pressed:shadow-none aria-pressed:ring-0 data-pressed:bg-foreground/[0.1] data-pressed:text-foreground data-pressed:shadow-none data-pressed:ring-0";
 const SEGMENTED_ICON_ITEM_CLASS =
-  "relative h-full w-7 min-w-7 rounded-none p-0 text-muted-foreground shadow-none ring-0 transition-colors duration-120 after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground aria-pressed:bg-foreground/[0.1] aria-pressed:text-foreground aria-pressed:shadow-none aria-pressed:ring-0 data-pressed:bg-foreground/[0.1] data-pressed:text-foreground data-pressed:shadow-none data-pressed:ring-0";
+  "relative h-full w-9 min-w-9 rounded-sm p-0 text-muted-foreground shadow-none ring-0 transition-colors duration-120 after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/[0.07] hover:text-foreground aria-pressed:bg-foreground/[0.1] aria-pressed:text-foreground aria-pressed:shadow-none aria-pressed:ring-0 data-pressed:bg-foreground/[0.1] data-pressed:text-foreground data-pressed:shadow-none data-pressed:ring-0";
 
 export interface LibraryToolbarProps {
   filters: {
@@ -90,7 +91,7 @@ export function LibraryToolbar({ filters, view, actions }: LibraryToolbarProps) 
             value={filters.query}
             onChange={handleSearchChange}
             placeholder="Search archive..."
-            className="h-9 rounded-none border-border bg-transparent ps-8 pe-8 text-[13px] shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="h-9 rounded-md border-border bg-transparent ps-8 pe-8 text-[13px] shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           />
           <ShortcutKbd
             keys={["/"]}
@@ -165,7 +166,7 @@ export function LibraryToolbar({ filters, view, actions }: LibraryToolbarProps) 
                   variant="secondary"
                   size="sm"
                   onClick={actions.onImport}
-                  className="relative h-9 rounded-none px-3 shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  className="relative h-9 rounded-md px-3 shadow-xs after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 />
               }
             >
@@ -186,7 +187,7 @@ export function LibraryToolbar({ filters, view, actions }: LibraryToolbarProps) 
                   type="button"
                   size="sm"
                   onClick={actions.onCreateStoryDoc}
-                  className="relative h-9 rounded-none px-3 shadow-none after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  className="relative h-9 rounded-md px-3 shadow-xs after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 />
               }
             >

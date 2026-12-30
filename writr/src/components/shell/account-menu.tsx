@@ -91,16 +91,16 @@ export function WorkspaceAccountMenu({ onAction }: WorkspaceAccountMenuProps) {
             variant="ghost"
             aria-label={`Account menu, ${profile.name}`}
             className={cn(
-              "h-12 w-full justify-between gap-3 rounded-none px-2 text-left text-[13px] font-normal text-sidebar-foreground hover:bg-foreground/[0.07] dark:hover:bg-foreground/[0.07] active:bg-foreground/[0.12] aria-expanded:bg-foreground/[0.1]",
+              "h-12 w-full justify-between gap-3 rounded-lg px-2 text-left text-[13px] font-normal text-sidebar-foreground hover:bg-foreground/[0.07] dark:hover:bg-foreground/[0.07] active:bg-foreground/[0.12] aria-expanded:bg-foreground/[0.1]",
               SIDEBAR_FOCUS_RING,
             )}
           />
         }
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <Avatar className="size-8 shrink-0 rounded-none bg-muted after:hidden">
-            <AvatarImage src={profile.avatar} alt="" className="rounded-none" />
-            <AvatarFallback className="rounded-none bg-muted text-xs font-medium text-foreground">
+          <Avatar className="size-8 shrink-0 rounded-sm bg-muted after:hidden">
+            <AvatarImage src={profile.avatar} alt="" className="rounded-sm" />
+            <AvatarFallback className="rounded-sm bg-muted text-xs font-medium text-foreground">
               {getInitials(profile.name)}
             </AvatarFallback>
           </Avatar>

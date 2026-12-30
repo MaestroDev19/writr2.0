@@ -24,7 +24,7 @@ export function StoryDocAiForm({
         <button
           type="button"
           onClick={onDraftCard}
-          className="inline-flex items-center gap-1 rounded-none py-0.5 text-[11px] leading-none font-medium tracking-[0.06em] text-foreground uppercase transition-opacity duration-120 outline-none hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-[11px] leading-none font-medium tracking-[0.06em] text-foreground uppercase transition-opacity duration-120 outline-none hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
         >
           <span>Draft card</span>
           <ArrowRightIcon className="size-3" strokeWidth={1.75} aria-hidden="true" />
@@ -35,7 +35,7 @@ export function StoryDocAiForm({
         value={roughNotes}
         onChange={onRoughNotesChange}
         placeholder="The Ferryman only speaks on tide bells, carries a brass tally-slate, owes a debt to Ivo Vane..."
-        className="min-h-28 resize-none rounded-none border-foreground/12 bg-card px-3.5 py-3 text-[13px] leading-relaxed shadow-none"
+        className="min-h-28 resize-none rounded-md border-foreground/12 bg-card px-3.5 py-3 text-[13px] leading-relaxed shadow-none"
       />
     </Field>
   );
