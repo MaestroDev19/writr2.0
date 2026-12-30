@@ -45,6 +45,16 @@ export const ShareTokenParamSchema = v.object({
   token: ShareTokenSchema,
 });
 
+export const ShareIdParamSchema = v.object({
+  id: v.pipe(v.string("Share ID is required"), v.uuid("Invalid share ID")),
+});
+
+export const SharedChapterLookupSchema = v.object({
+  title: v.nullable(v.string()),
+  content: v.nullable(v.string()),
+  expires_at: v.string(),
+});
+
 export const BetaShareRowSchema = v.object({
   id: v.string(),
   owner_id: v.string(),
